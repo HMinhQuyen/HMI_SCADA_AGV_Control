@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -37,7 +37,7 @@ namespace AgvHmiApp
         public Point StopPointOnTrack { get; set; }
 
         public DateTime LastServicedTime { get; set; } = DateTime.Now;
-        public double TargetRestSeconds { get; set; } = 15.0;
+        public double TargetRestSeconds { get; set; } = 4.0;
         public double RestSecondsRemaining { get; set; } = 0.0;
 
         public int Occupied
@@ -206,43 +206,156 @@ namespace AgvHmiApp
         public string RiskLabel { get; set; } = "";
     }
 
+    public class OrderQueueItem
+    {
+        public string RackId { get; set; } = "";
+        public int TargetQuantity { get; set; }
+        public bool IsLogisticsInbound { get; set; } = false;
+        public bool IsLogisticsOutbound { get; set; } = false;
+        public string LogisticsOrderId { get; set; } = "";
+    }
+
+    public class LogisticsOrderModel : INotifyPropertyChanged
+    {
+        private string _statusText = "⏳ Đang chờ";
+        public string OrderId { get; set; } = "";
+        public string TypeText { get; set; } = "";
+        public string RackId { get; set; } = "";
+        public string PartName { get; set; } = "";
+        public string AgvId { get; set; } = "";
+        public string TimeCreated { get; set; } = "";
+
+        public string StatusText
+        {
+            get => _statusText;
+            set { _statusText = value; OnPropertyChanged(); }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+        protected void OnPropertyChanged([CallerMemberName] string? name = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        }
+    }
+
+    public class AgvTelemetryModel : INotifyPropertyChanged
+    {
+        private string _id = "";
+        private string _zone = "";
+        private double _battery = 100.0;
+        private string _batteryText = "🔋 100%";
+        private Brush _batteryColor = Brushes.ForestGreen;
+        private string _status = "Tuần tra";
+        private Brush _statusColor = Brushes.ForestGreen;
+        private string _destinationText = "🎯 Tuần tra";
+        private string _cargo = "Hàng: Trống";
+        private Brush _cardBorderBrush = Brushes.LightSlateGray;
+        private string _blockedAlert = "";
+
+        public string Id { get => _id; set { _id = value; OnPropertyChanged(); } }
+        public string Zone { get => _zone; set { _zone = value; OnPropertyChanged(); } }
+        public double Battery { get => _battery; set { _battery = value; OnPropertyChanged(); } }
+        public string BatteryText { get => _batteryText; set { _batteryText = value; OnPropertyChanged(); } }
+        public Brush BatteryColor { get => _batteryColor; set { _batteryColor = value; OnPropertyChanged(); } }
+        public string Status { get => _status; set { _status = value; OnPropertyChanged(); } }
+        public Brush StatusColor { get => _statusColor; set { _statusColor = value; OnPropertyChanged(); } }
+        public string DestinationText { get => _destinationText; set { _destinationText = value; OnPropertyChanged(); } }
+        public string Cargo { get => _cargo; set { _cargo = value; OnPropertyChanged(); } }
+        public Brush CardBorderBrush { get => _cardBorderBrush; set { _cardBorderBrush = value; OnPropertyChanged(); } }
+        public string BlockedAlert { get => _blockedAlert; set { _blockedAlert = value; OnPropertyChanged(); } }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+        protected void OnPropertyChanged([CallerMemberName] string? name = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        }
+    }
+
+    public class LogisticsOrderItem : INotifyPropertyChanged
+    {
+        private string _orderId = "";
+        private string _typeText = "INBOUND";
+        private string _rackId = "";
+        private string _partName = "";
+        private string _agvId = "";
+        private string _statusText = "Đang quy hoạch...";
+        private Brush _statusColor = Brushes.ForestGreen;
+        private string _timeCreated = "";
+
+        public string OrderId { get => _orderId; set { _orderId = value; OnPropertyChanged(); } }
+        public string TypeText { get => _typeText; set { _typeText = value; OnPropertyChanged(); } }
+        public string RackId { get => _rackId; set { _rackId = value; OnPropertyChanged(); } }
+        public string PartName { get => _partName; set { _partName = value; OnPropertyChanged(); } }
+        public string AgvId { get => _agvId; set { _agvId = value; OnPropertyChanged(); } }
+        public string StatusText { get => _statusText; set { _statusText = value; OnPropertyChanged(); } }
+        public Brush StatusColor { get => _statusColor; set { _statusColor = value; OnPropertyChanged(); } }
+        public string TimeCreated { get => _timeCreated; set { _timeCreated = value; OnPropertyChanged(); } }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+        protected void OnPropertyChanged([CallerMemberName] string? name = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        }
+    }
+
     public class AgvHmiEntity
     {
         public string Id { get; set; } = "";
-        public string Zone { get; set; } = "";
-        public List<string> ManagedRackIds { get; set; } = new();
-        public Point[] Route { get; set; } = Array.Empty<Point>();
-        public double[] SegLengths { get; set; } = Array.Empty<double>();
-        public double TotalLength { get; set; }
-        public double Distance { get; set; }
+        public string Zone { get; set; } = ""; 
+        public Point[] PatrolNodes { get; set; } = Array.Empty<Point>();
+        public int CurrentPatrolIndex { get; set; } = 0;
         public double CurrentSpeed { get; set; } = 48.0;
         public double X { get; set; }
         public double Y { get; set; }
-        public int Battery { get; set; } = 95;
+        public int Battery { get => (int)Math.Round(BatteryLevel); set => BatteryLevel = value; }
+        public double BatteryLevel { get; set; } = 100.0;
+        public bool IsCharging { get; set; } = false;
         public Brush Color { get; set; } = Brushes.Blue;
         public string Heading { get; set; } = "RIGHT";
 
-        public string MissionStatus { get; set; } = "Patrolling";
-        public string TargetAction { get; set; } = ""; // "ADD" hoặc "REMOVE"
+        public string MissionStatus { get; set; } = "Patrolling"; 
+        public string TargetAction { get; set; } = ""; 
         public string AssignedRackId { get; set; } = "";
+        public string CarryingPartName { get; set; } = "";
         public double OperationTimer { get; set; } = 0.0;
+        public double TotalOperationTimer { get; set; } = 1.6;
 
-        public List<Point> ReturnWaypoints { get; set; } = new();
-        public bool IsReturningHome { get; set; } = false;
+        public string? BlockedByAgvId { get; set; } = null;
+        public double BlockedDuration { get; set; } = 0.0;
+        public string DestinationText { get; set; } = "Tuần tra";
+
+        public string? ActiveOrderId { get; set; } = null;
+        public string? ActiveOrderType { get; set; } = null;
+        public List<Point> PlannedFullRoute { get; set; } = new();
+
+        public List<Point> ActiveWaypoints { get; set; } = new();
     }
 
     public partial class MainWindow : Window
     {
         private const string IOT_SECRET_KEY = "DENSO_FPT_SCADA_SECRET_KEY";
 
-        private readonly int[] TRACK_COLS = { 90, 290, 490, 690 };
+        private readonly int[] TRACK_COLS = { 130, 310, 490, 670 };
         private readonly int[] TRACK_ROWS = { 60, 160, 260, 360, 460 };
         private const double BASE_SPEED = 48.0;
 
+        private readonly Point DEPOT_IN_TOP = new(40, 160);
+        private readonly Point DEPOT_OUT_TOP = new(40, 60);
+
+        private readonly Point DEPOT_IN_BOTTOM = new(40, 460);
+        private readonly Point DEPOT_OUT_BOTTOM = new(40, 360);
+
+        private readonly Point CHARGER_TOP = new(40, 110);
+        private readonly Point CHARGER_BOTTOM = new(40, 410);
+
         private readonly Dictionary<string, AgvHmiEntity> _agvs = new();
         private readonly ObservableCollection<RackViewModel> _rackCards = new();
+        private readonly ObservableCollection<AgvTelemetryModel> _agvTelemetryCards = new();
         private readonly ObservableCollection<AiMatrixRow> _aiMatrixRows = new();
         private readonly ObservableCollection<WmsRackGroup> _wmsGroups = new();
+        private readonly ObservableCollection<LogisticsOrderItem> _logisticsOrders = new();
+        private int _inboundOrderCounter = 1000;
+        private int _outboundOrderCounter = 2000;
 
         private readonly ObservableCollection<CsvRecordModel> _displayRecords = new();
         private readonly List<CsvRecordModel> _recordsCache = new();
@@ -262,25 +375,34 @@ namespace AgvHmiApp
         private string _csvFilePath = "";
         private bool _isFilterInitialized = false;
 
-        // BIẾN QUẢN LÝ LỆNH TỒN KHO MỤC TIÊU CỦA NGƯỜI DÙNG
-        private string? _targetOrderRackId = null;
-        private int _targetOrderQuantity = -1;
+        private readonly List<OrderQueueItem> _orderQueue = new();
+        private bool _isExecutingQueue = false;
 
         public MainWindow()
         {
             InitializeComponent();
+            this.Loaded += MainWindow_Loaded;
+        }
 
+        private void MainWindow_Loaded(object sender, RoutedEventArgs e)
+        {
             ItemsRackCards.ItemsSource = _rackCards;
+            ItemsAgvCards.ItemsSource = _agvTelemetryCards;
             GridAiMatrix.ItemsSource = _aiMatrixRows;
             ItemsWmsGrid.ItemsSource = _wmsGroups;
             GridCsvData.ItemsSource = _displayRecords;
+            GridLogisticsOrders.ItemsSource = _logisticsOrders;
 
             InitFleetRoutes();
             InitWarehouseData();
             InitFilterControls();
+            InitLogisticsControls();
             InitDatasetFile();
+            BindUiEvents();
 
-            AddLog("HMI Edge Controller sẵn sàng. MQTTS Port 8883 & Hệ thống điều phối theo lệnh kích hoạt.");
+            AddLog("FMS Controller: Đã kích hoạt hệ thống SCADA nâng cao: Giám sát lộ trình, Pin, Trạm sạc và Cảnh báo kẹt xe.");
+
+            DrawHmiWorld();
 
             Task.Run(InitDirectMqttsAsync);
 
@@ -288,8 +410,7 @@ namespace AgvHmiApp
             _renderTimer.Tick += RenderLoop;
             _renderTimer.Start();
 
-            // Vòng lặp tính toán giao việc bốc/dỡ khay
-            _aiDispatcherTimer.Interval = TimeSpan.FromSeconds(1.5);
+            _aiDispatcherTimer.Interval = TimeSpan.FromSeconds(0.6);
             _aiDispatcherTimer.Tick += AiMissionDispatchLoop;
             _aiDispatcherTimer.Start();
 
@@ -298,15 +419,74 @@ namespace AgvHmiApp
             _rackRestTimer.Start();
         }
 
+        private void BindUiEvents()
+        {
+            this.KeyDown += Window_KeyDown;
+
+            TabBtnScada.Click += SwitchTab_Click;
+            TabBtnAi.Click += SwitchTab_Click;
+            TabBtnWms.Click += SwitchTab_Click;
+            TabBtnSecurity.Click += SwitchTab_Click;
+            TabBtnLogistics.Click += SwitchTab_Click;
+
+            BtnExecuteInbound.Click += BtnExecuteInbound_Click;
+            BtnExecuteOutbound.Click += BtnExecuteOutbound_Click;
+            BtnJumpToScada.Click += (s, e) => SwitchTab_Click(TabBtnScada, new RoutedEventArgs());
+            BtnClearLogisticsLog.Click += (s, e) => LstLogisticsLogs.Items.Clear();
+            CboInboundRack.SelectionChanged += CboInboundRack_SelectionChanged;
+            CboOutboundRack.SelectionChanged += CboOutboundRack_SelectionChanged;
+
+            BtnSubTabRacks.Click += (s, e) => SwitchSubTab("RACKS");
+            BtnSubTabAgvs.Click += (s, e) => SwitchSubTab("AGVS");
+
+            BtnAddOrder.Click += BtnAddOrder_Click;
+            BtnExecuteOrders.Click += BtnExecuteOrders_Click;
+            BtnClearOrders.Click += BtnClearOrders_Click;
+
+            BtnAgv1.Click += BtnSelectAgv_Click;
+            BtnAgv2.Click += BtnSelectAgv_Click;
+            BtnAgv3.Click += BtnSelectAgv_Click;
+            BtnAgv4.Click += BtnSelectAgv_Click;
+            BtnAgv5.Click += BtnSelectAgv_Click;
+
+            BtnMoveUp.Click += BtnManualMove_Click;
+            BtnMoveLeft.Click += BtnManualMove_Click;
+            BtnMoveStop.Click += BtnManualMove_Click;
+            BtnMoveRight.Click += BtnManualMove_Click;
+            BtnMoveDown.Click += BtnManualMove_Click;
+            BtnManualCargo.Click += BtnManualCargo_Click;
+
+            BtnToggleMode.Click += BtnToggleMode_Click;
+            BtnEStop.Click += BtnEStop_Click;
+
+            CboFilterRack.SelectionChanged += FilterSelectionChanged;
+            CboFilterHour.SelectionChanged += FilterSelectionChanged;
+            DpFromDate.SelectedDateChanged += DatePicker_SelectedDateChanged;
+            DpToDate.SelectedDateChanged += DatePicker_SelectedDateChanged;
+            BtnSetToday.Click += BtnSetToday_Click;
+            BtnReloadCsv.Click += BtnReloadCsv_Click;
+            BtnExportCsv.Click += BtnExportCsv_Click;
+
+            BtnCloseModalTop.Click += CloseModal_Click;
+            BtnCloseModalBottom.Click += CloseModal_Click;
+        }
+
+        private void AddLog(string msg)
+        {
+            LstLogs.Items.Insert(0, $"[{DateTime.Now:HH:mm:ss}] {msg}");
+            if (LstLogs.Items.Count > 30) LstLogs.Items.RemoveAt(LstLogs.Items.Count - 1);
+        }
+
         private void RackRestTimerTick(object? sender, EventArgs e)
         {
             var now = DateTime.Now;
             foreach (var rack in _rackCards)
             {
-                bool isBeingServiced = _agvs.Values.Any(a => a.AssignedRackId == rack.Id && a.MissionStatus == "Processing_At_Rack");
+                bool isBeingServiced = _agvs.Values.Any(a => a.AssignedRackId == rack.Id && 
+                    (a.MissionStatus == "Dropping_At_Rack" || a.MissionStatus == "Picking_At_Rack"));
                 if (isBeingServiced)
                 {
-                    rack.RestStatus = "⏳ Đang bốc dỡ...";
+                    rack.RestStatus = "⏳ Đang bốc/dỡ...";
                     rack.RestStatusColor = Brushes.MediumVioletRed;
                     continue;
                 }
@@ -344,71 +524,89 @@ namespace AgvHmiApp
             CboFilterRack.SelectedIndex = 0;
             CboOrderRack.SelectedIndex = 0;
 
-            DpFromDate.SelectedDate = DateTime.Today.AddDays(-7);
+            DpFromDate.SelectedDate = new DateTime(2026, 9, 1);
             DpToDate.SelectedDate = DateTime.Today;
 
             _isFilterInitialized = true;
         }
 
-        // =========================================================================
-        // XỬ LÝ NÚT PHÁT LỆNH & HỦY LỆNH TỒN KHO MỤC TIÊU
-        // =========================================================================
-        private void BtnSendOrder_Click(object sender, RoutedEventArgs e)
+        public void BtnAddOrder_Click(object sender, RoutedEventArgs e)
         {
             string rackId = CboOrderRack.SelectedItem?.ToString() ?? "RACK-01";
             if (!int.TryParse(TxtOrderQuantity.Text.Trim(), out int qty) || qty < 0 || qty > 20)
             {
-                MessageBox.Show("Vui lòng nhập số lượng khay hợp lệ (từ 0 đến 20)!", "Lỗi nhập liệu", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("Vui lòng nhập số lượng khay hợp lệ (0-20)!", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             var card = _rackCards.FirstOrDefault(r => r.Id == rackId);
             if (card == null) return;
 
-            _targetOrderRackId = rackId;
-            _targetOrderQuantity = qty;
+            var existing = _orderQueue.FirstOrDefault(o => o.RackId == rackId);
+            if (existing != null) existing.TargetQuantity = qty;
+            else _orderQueue.Add(new OrderQueueItem { RackId = rackId, TargetQuantity = qty });
 
-            if (card.Occupied == qty)
+            UpdateOrderQueueUi();
+            string act = qty > card.Occupied ? "Nạp thêm" : (qty < card.Occupied ? "Hạ bớt" : "Đã đủ");
+            AddLog($"➕ ĐÃ THÊM LỆNH: {rackId} mục tiêu {qty}/20 khay ({act}).");
+        }
+
+        public void BtnExecuteOrders_Click(object sender, RoutedEventArgs e)
+        {
+            if (_orderQueue.Count == 0)
             {
-                TxtActiveOrderInfo.Text = $"✅ {rackId} đã đủ {qty}/20 khay!";
-                AddLog($"LỆNH ĐIỀU PHỐI: {rackId} hiện đã có đúng {qty}/20 khay, không cần điều chỉnh.");
-                _targetOrderRackId = null;
+                MessageBox.Show("Hàng đợi đang trống!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
-            string actionType = card.Occupied < qty ? $"CẤP THÊM {qty - card.Occupied} KHAY" : $"RÚT BỚT {card.Occupied - qty} KHAY";
-            TxtActiveOrderInfo.Text = $"🎯 {rackId} cần {qty}/20 (Hiện có: {card.Occupied})";
-            AddLog($"🚨 PHÁT LỆNH ĐIỀU PHỐI: Kệ {rackId} yêu cầu mục tiêu: {qty}/20 khay [{actionType}]. Hệ thống đang phân công AGV...");
+            _isExecutingQueue = true;
+            foreach (var item in _orderQueue)
+            {
+                var card = _rackCards.FirstOrDefault(r => r.Id == item.RackId);
+                if (card != null) card.RestSecondsRemaining = 0;
+            }
+
+            UpdateOrderQueueUi();
+            AddLog($"🚀 BẮT ĐẦU: Thi hành {_orderQueue.Count} lệnh qua tuyến 1 chiều...");
+            AiMissionDispatchLoop(null, EventArgs.Empty);
         }
 
-        private void BtnCancelOrder_Click(object sender, RoutedEventArgs e)
+        public void BtnClearOrders_Click(object sender, RoutedEventArgs e)
         {
-            if (_targetOrderRackId != null)
+            _orderQueue.Clear();
+            _isExecutingQueue = false;
+            UpdateOrderQueueUi();
+            AddLog("Đã xóa hết hàng đợi.");
+        }
+
+        private void UpdateOrderQueueUi()
+        {
+            if (_orderQueue.Count == 0)
             {
-                AddLog($"Đã hủy lệnh mục tiêu cho {_targetOrderRackId}. Trở về chế độ cân bằng tự động.");
-                _targetOrderRackId = null;
-                _targetOrderQuantity = -1;
-                TxtActiveOrderInfo.Text = "Chưa có lệnh";
+                TxtActiveOrderCount.Text = "0 mục tiêu đang chờ";
+                TxtQueueSummary.Text = "Chế độ thường: Tự động duy trì nạp khay cho kệ cần hàng";
+                TxtQueueSummary.Foreground = new SolidColorBrush(Color.FromRgb(2, 132, 199));
+            }
+            else
+            {
+                string statusText = _isExecutingQueue ? "Đang thi hành: " : "Đang chờ phát lệnh: ";
+                TxtActiveOrderCount.Text = $"{_orderQueue.Count} lệnh trong hàng đợi";
+                var summaryList = _orderQueue.Select(o => $"{o.RackId}➔{o.TargetQuantity}").ToList();
+                TxtQueueSummary.Text = statusText + string.Join(" | ", summaryList);
+                TxtQueueSummary.Foreground = _isExecutingQueue ? new SolidColorBrush(Color.FromRgb(22, 163, 74)) : new SolidColorBrush(Color.FromRgb(217, 119, 6));
             }
         }
 
-        // =========================================================================
-        // 1. EMBEDDED MQTT BROKER & KẾT NỐI MQTTS PORT 8883
-        // =========================================================================
         private async Task InitDirectMqttsAsync()
         {
             try
             {
                 var mqttServerOptions = new MqttServerOptionsBuilder()
-                    .WithDefaultEndpoint()
-                    .WithDefaultEndpointPort(8883)
-                    .Build();
-
+                    .WithDefaultEndpoint().WithDefaultEndpointPort(8883).Build();
                 var serverFactory = new MqttFactory();
                 _embeddedMqttServer = serverFactory.CreateMqttServer(mqttServerOptions);
                 await _embeddedMqttServer.StartAsync();
-
-                Dispatcher.Invoke(() => AddLog("Đã khởi chạy Embedded MQTT Broker nội bộ (Port 8883)."));
+                Dispatcher.Invoke(() => AddLog("Đã khởi chạy Broker MQTT nội bộ Port 8883."));
             }
             catch { }
 
@@ -416,103 +614,23 @@ namespace AgvHmiApp
             {
                 var factory = new MqttFactory();
                 _mqttClient = factory.CreateMqttClient();
-
                 var options = new MqttClientOptionsBuilder()
                     .WithTcpServer("localhost", 8883)
-                    .WithTlsOptions(o =>
-                    {
-                        o.UseTls();
-                        o.WithCertificateValidationHandler(_ => true);
-                    })
-                    .WithCleanSession()
-                    .Build();
-
-                _mqttClient.ApplicationMessageReceivedAsync += e =>
-                {
-                    string topic = e.ApplicationMessage.Topic;
-                    string payload = Encoding.UTF8.GetString(e.ApplicationMessage.PayloadSegment);
-
-                    Dispatcher.Invoke(() =>
-                    {
-                        if (topic.StartsWith("agv/") && topic.EndsWith("/telemetry"))
-                        {
-                            ProcessSecureAgvTelemetry(payload);
-                        }
-                    });
-
-                    return Task.CompletedTask;
-                };
+                    .WithTlsOptions(o => { o.UseTls(); o.WithCertificateValidationHandler(_ => true); })
+                    .WithCleanSession().Build();
 
                 await _mqttClient.ConnectAsync(options);
-                await _mqttClient.SubscribeAsync("agv/+/telemetry");
-
-                Dispatcher.Invoke(() =>
-                {
+                Dispatcher.Invoke(() => {
                     TxtConnStatus.Text = "MQTTS Bảo Mật (Port 8883 Online)";
-                    AddLog("HMI đã kết nối MQTTS Port 8883 thành công.");
+                    AddLog("HMI đã kết nối MQTTS thành công.");
                 });
             }
             catch (Exception ex)
             {
-                Dispatcher.Invoke(() =>
-                {
-                    TxtConnStatus.Text = "HMI Độc Lập (Mô Phỏng Trực Tiếp)";
-                    AddLog($"Chế độ mô phỏng tự hành HMI kích hoạt: {ex.Message}");
+                Dispatcher.Invoke(() => {
+                    TxtConnStatus.Text = "HMI Độc Lập (Mô Phỏng)";
+                    AddLog($"Chế độ mô phỏng HMI: {ex.Message}");
                 });
-            }
-        }
-
-        // =========================================================================
-        // 2. BỘ KIỂM TRA BẢO MẬT: ANTI-REPLAY + HMAC-SHA256 + BOUNDARY CHECK
-        // =========================================================================
-        private void ProcessSecureAgvTelemetry(string rawJson)
-        {
-            try
-            {
-                using var doc = JsonDocument.Parse(rawJson);
-                var root = doc.RootElement;
-
-                string agvId = root.GetProperty("id").GetString() ?? "";
-                double x = root.GetProperty("x").GetDouble();
-                double y = root.GetProperty("y").GetDouble();
-                long timestamp = root.GetProperty("timestamp").GetInt64();
-                string receivedSig = root.TryGetProperty("signature", out var sProp) ? (sProp.GetString() ?? "") : "";
-
-                long currentUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-                if (Math.Abs(currentUnix - timestamp) > 6)
-                {
-                    AddLog($"⚠️ [BẢO MẬT] Từ chối gói tin từ {agvId}: Lệch thời gian > 6s (Anti-Replay)!");
-                    return;
-                }
-
-                if (!string.IsNullOrEmpty(receivedSig))
-                {
-                    string dataToVerify = $"{agvId}:{x:F1}:{y:F1}:{timestamp}";
-                    using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(IOT_SECRET_KEY));
-                    string computedSig = Convert.ToBase64String(hmac.ComputeHash(Encoding.UTF8.GetBytes(dataToVerify)));
-
-                    if (computedSig != receivedSig)
-                    {
-                        AddLog($"🚨 [BÁO ĐỘNG] Chữ ký số gói tin {agvId} không khớp! Nghi vấn giả mạo.");
-                        return;
-                    }
-                }
-
-                if (x < 80 || x > 700 || y < 50 || y > 470)
-                {
-                    AddLog($"⚠️ [BIÊN DỮ LIỆU] Tọa độ của {agvId} vượt biên an toàn ({x}, {y}) -> Hủy gói.");
-                    return;
-                }
-
-                if (_agvs.ContainsKey(agvId) && !_isManualMode)
-                {
-                    _agvs[agvId].X = x;
-                    _agvs[agvId].Y = y;
-                }
-            }
-            catch (Exception ex)
-            {
-                AddLog($"Lỗi kiểm tra gói tin: {ex.Message}");
             }
         }
 
@@ -524,121 +642,678 @@ namespace AgvHmiApp
                 {
                     long ts = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                     string dataToSign = $"{agvId}:{action}:{ts}";
-
                     using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(IOT_SECRET_KEY));
                     string signature = Convert.ToBase64String(hmac.ComputeHash(Encoding.UTF8.GetBytes(dataToSign)));
-
-                    var payloadObj = new
-                    {
-                        target = agvId,
-                        action = action,
-                        timestamp = ts,
-                        signature = signature
-                    };
+                    var payloadObj = new { target = agvId, action = action, timestamp = ts, signature = signature };
 
                     var msg = new MqttApplicationMessageBuilder()
                         .WithTopic($"agv/{agvId}/control")
                         .WithPayload(JsonSerializer.Serialize(payloadObj))
                         .WithQualityOfServiceLevel(MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce)
                         .Build();
-
                     await _mqttClient.PublishAsync(msg);
-                    AddLog($"[MQTTS 8883] Đã ký HMAC-SHA256 & phát lệnh '{action}' tới {agvId}");
                 }
-                catch (Exception ex)
-                {
-                    AddLog($"[Lỗi Gửi MQTTS] {ex.Message}");
-                }
+                catch { }
             }
         }
 
-        // =========================================================================
-        // 3. THUẬT TOÁN ĐIỀU HƯỚNG THEO RAY
-        // =========================================================================
-        private Point FindClosestGridIntersection(Point p)
+        private List<Point> BuildPathToDepot(AgvHmiEntity car)
         {
-            Point best = new Point(TRACK_COLS[0], TRACK_ROWS[0]);
-            double minD = double.MaxValue;
-
-            foreach (var x in TRACK_COLS)
+            var path = new List<Point>();
+            if (car.Zone == "Zone_Top")
             {
-                foreach (var y in TRACK_ROWS)
+                path.AddRange(BuildClockwisePath(car, new Point(130, 160)));
+                path.Add(DEPOT_IN_TOP);
+            }
+            else
+            {
+                path.AddRange(BuildClockwisePath(car, new Point(130, 460)));
+                path.Add(DEPOT_IN_BOTTOM);
+            }
+            return path;
+        }
+
+        private List<Point> BuildPathToCharger(AgvHmiEntity car)
+        {
+            var path = new List<Point>();
+            if (car.Zone == "Zone_Bottom")
+            {
+                path.AddRange(BuildClockwisePath(car, new Point(130, 460)));
+                path.Add(DEPOT_IN_BOTTOM);
+                path.Add(CHARGER_BOTTOM);
+            }
+            else
+            {
+                path.AddRange(BuildClockwisePath(car, new Point(130, 160)));
+                path.Add(DEPOT_IN_TOP);
+                path.Add(CHARGER_TOP);
+            }
+            return path;
+        }
+
+        private void ResumePatrolFromCharger(AgvHmiEntity car)
+        {
+            car.ActiveWaypoints.Clear();
+            car.MissionStatus = "Exiting_Depot";
+            car.DestinationText = "Tuần tra";
+            if (car.Zone == "Zone_Bottom")
+            {
+                car.ActiveWaypoints.Add(DEPOT_OUT_BOTTOM);
+                car.ActiveWaypoints.Add(new Point(130, 360));
+            }
+            else
+            {
+                car.ActiveWaypoints.Add(DEPOT_OUT_TOP);
+                car.ActiveWaypoints.Add(new Point(130, 60));
+            }
+        }
+
+        private List<Point> BuildInboundFullRoute(AgvHmiEntity car, Point rackStopPoint)
+        {
+            var full = new List<Point> { new(car.X, car.Y) };
+            full.AddRange(BuildPathToDepot(car));
+            full.AddRange(BuildPathFromDepotToRack(car, rackStopPoint));
+            return full;
+        }
+
+        private List<Point> BuildOutboundFullRoute(AgvHmiEntity car, Point rackStopPoint)
+        {
+            var full = new List<Point> { new(car.X, car.Y) };
+            full.AddRange(BuildClockwisePath(car, rackStopPoint));
+            full.AddRange(BuildPathToDepot(car));
+            return full;
+        }
+
+        private void InitLogisticsControls()
+        {
+            CboInboundRack.Items.Clear();
+            CboOutboundRack.Items.Clear();
+            foreach (var r in _rackCards)
+            {
+                CboInboundRack.Items.Add($"{r.Id} - {r.PartName}");
+                CboOutboundRack.Items.Add($"{r.Id} - {r.PartName}");
+            }
+            if (CboInboundRack.Items.Count > 0) CboInboundRack.SelectedIndex = 0;
+            if (CboOutboundRack.Items.Count > 0) CboOutboundRack.SelectedIndex = 0;
+
+            string[] agvOptions = {
+                "[Tự Động Chọn AGV Tối Ưu]",
+                "AGV-01 (Zone Top)",
+                "AGV-02 (Zone Top)",
+                "AGV-03 (Zone Center)",
+                "AGV-04 (Zone Bottom)",
+                "AGV-05 (Zone Bottom)"
+            };
+            CboInboundAgv.ItemsSource = agvOptions;
+            CboInboundAgv.SelectedIndex = 0;
+            CboOutboundAgv.ItemsSource = agvOptions;
+            CboOutboundAgv.SelectedIndex = 0;
+
+            AddLogisticsLog("Hệ thống Logistics (Nhận & Trả Hàng) đã sẵn sàng hoạt động.");
+        }
+
+        private void CboInboundRack_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (CboInboundRack.SelectedIndex >= 0 && CboInboundRack.SelectedIndex < _rackCards.Count)
+            {
+                var rack = _rackCards[CboInboundRack.SelectedIndex];
+                TxtInboundPartName.Text = rack.PartName;
+            }
+        }
+
+        private void CboOutboundRack_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (CboOutboundRack.SelectedIndex >= 0 && CboOutboundRack.SelectedIndex < _rackCards.Count)
+            {
+                var rack = _rackCards[CboOutboundRack.SelectedIndex];
+                TxtOutboundRackInfo.Text = $"Hiện có: {rack.Occupied}/20 khay [{rack.PartName}]";
+            }
+        }
+
+        private void AddLogisticsLog(string message)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                string timeStr = DateTime.Now.ToString("HH:mm:ss");
+                LstLogisticsLogs.Items.Insert(0, $"[{timeStr}] {message}");
+                if (LstLogisticsLogs.Items.Count > 200)
+                    LstLogisticsLogs.Items.RemoveAt(LstLogisticsLogs.Items.Count - 1);
+            });
+            AddLog(message);
+        }
+
+        private void UpdateLogisticsOrderStatus(string orderId, string status)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                var ord = _logisticsOrders.FirstOrDefault(o => o.OrderId == orderId);
+                if (ord != null)
                 {
-                    double d = Math.Pow(p.X - x, 2) + Math.Pow(p.Y - y, 2);
-                    if (d < minD)
+                    ord.StatusText = status;
+                    if (status.Contains("✅") || status.Contains("Hoàn thành"))
                     {
-                        minD = d;
-                        best = new Point(x, y);
+                        ord.StatusColor = Brushes.ForestGreen;
+                    }
+                    else if (status.Contains("Bốc") || status.Contains("rút") || status.Contains("nạp"))
+                    {
+                        ord.StatusColor = Brushes.MediumOrchid;
+                    }
+                    else
+                    {
+                        ord.StatusColor = Brushes.DodgerBlue;
                     }
                 }
-            }
-            return best;
+            });
         }
 
-        private Point FindClosestNodeOnZoneRoute(AgvHmiEntity car, Point currentPoint)
+        private void BtnExecuteInbound_Click(object sender, RoutedEventArgs e)
         {
-            Point bestNode = car.Route[0];
-            double minD = double.MaxValue;
-
-            foreach (var routeNode in car.Route)
+            if (CboInboundRack.SelectedIndex < 0 || CboInboundRack.SelectedIndex >= _rackCards.Count) return;
+            var rack = _rackCards[CboInboundRack.SelectedIndex];
+            if (rack.Occupied >= 20)
             {
-                double d = Math.Pow(currentPoint.X - routeNode.X, 2) + Math.Pow(currentPoint.Y - routeNode.Y, 2);
-                if (d < minD)
+                MessageBox.Show($"Kệ {rack.Id} đã đầy khay (20/20)! Vui lòng chọn kệ khác.", "Cảnh Báo Kho", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            string partName = string.IsNullOrWhiteSpace(TxtInboundPartName.Text) ? rack.PartName : TxtInboundPartName.Text.Trim();
+            string targetZone = int.Parse(rack.Id.Replace("RACK-", "")) <= 6 ? "Zone_Top" : "Zone_Bottom";
+
+            AgvHmiEntity? bestCar = null;
+            string selectedAgvOption = CboInboundAgv.SelectedItem?.ToString() ?? "";
+            if (selectedAgvOption.StartsWith("AGV-"))
+            {
+                string forcedId = selectedAgvOption.Substring(0, 6);
+                if (_agvs.ContainsKey(forcedId)) bestCar = _agvs[forcedId];
+            }
+
+            if (bestCar == null)
+            {
+                var candidates = _agvs.Values
+                    .Where(a => a.Zone == targetZone && a.MissionStatus == "Patrolling" && a.ActiveWaypoints.Count == 0 && string.IsNullOrEmpty(a.ActiveOrderId))
+                    .ToList();
+                if (!candidates.Any())
                 {
-                    minD = d;
-                    bestNode = routeNode;
+                    candidates = _agvs.Values.Where(a => a.MissionStatus == "Patrolling" && a.ActiveWaypoints.Count == 0 && string.IsNullOrEmpty(a.ActiveOrderId)).ToList();
+                }
+                if (candidates.Any())
+                {
+                    Point depotInGate = targetZone == "Zone_Top" ? DEPOT_IN_TOP : DEPOT_IN_BOTTOM;
+                    bestCar = candidates.OrderBy(c => Math.Abs(c.X - depotInGate.X) + Math.Abs(c.Y - depotInGate.Y)).First();
                 }
             }
-            return bestNode;
-        }
 
-        private List<Point> BuildReturnPath(Point startNode, Point targetNode)
-        {
-            var path = new List<Point> { startNode };
-            Point cur = startNode;
-
-            while (Math.Abs(cur.Y - targetNode.Y) > 1.0)
+            if (bestCar == null)
             {
-                int nextY = cur.Y < targetNode.Y
-                    ? TRACK_ROWS.First(r => r > cur.Y)
-                    : TRACK_ROWS.Last(r => r < cur.Y);
-                cur = new Point(cur.X, nextY);
-                path.Add(cur);
+                MessageBox.Show("Hiện tại toàn bộ AGV đang bận làm nhiệm vụ. Vui lòng đợi xe hoàn tất lượt chạy!", "Thông Báo", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
             }
 
-            while (Math.Abs(cur.X - targetNode.X) > 1.0)
+            _inboundOrderCounter++;
+            string orderId = $"#IN-{_inboundOrderCounter}";
+
+            var fullRoute = BuildInboundFullRoute(bestCar, rack.StopPointOnTrack);
+            bestCar.PlannedFullRoute = fullRoute;
+            bestCar.ActiveWaypoints = BuildPathToDepot(bestCar);
+            bestCar.MissionStatus = "Going_To_Depot";
+            bestCar.TargetAction = "ADD";
+            bestCar.AssignedRackId = rack.Id;
+            bestCar.CarryingPartName = partName;
+            bestCar.ActiveOrderId = orderId;
+            bestCar.ActiveOrderType = "INBOUND";
+            bestCar.DestinationText = "Vào Kho Depot";
+
+            var orderItem = new LogisticsOrderItem
             {
-                int nextX = cur.X < targetNode.X
-                    ? TRACK_COLS.First(c => c > cur.X)
-                    : TRACK_COLS.Last(c => c < cur.X);
-                cur = new Point(nextX, cur.Y);
-                path.Add(cur);
+                OrderId = orderId,
+                TypeText = "📥 NHẬN HÀNG",
+                RackId = rack.Id,
+                PartName = partName,
+                AgvId = bestCar.Id,
+                StatusText = "Đang đi tới Cổng Đầu Vào (Depot In)...",
+                StatusColor = Brushes.DodgerBlue,
+                TimeCreated = DateTime.Now.ToString("HH:mm:ss")
+            };
+            _logisticsOrders.Insert(0, orderItem);
+            TxtLogisticsOrderCount.Text = $"{_logisticsOrders.Count} Đơn hàng";
+
+            AddLogisticsLog("══════════════════════════════════════════════════════════");
+            AddLogisticsLog($"📥 [KHỞI TẠO ĐƠN HÀNG {orderId}]: Nhận hàng tại Đầu Vào ➔ Cấp vào {rack.Id} ({partName})");
+            AddLogisticsLog($"🤖 [ĐIỀU PHỐI AGV]: Giao cho {bestCar.Id} (Vị trí hiện tại: X={Math.Round(bestCar.X)}, Y={Math.Round(bestCar.Y)})");
+            AddLogisticsLog($"📍 [QUY HOẠCH LỘ TRÌNH ĐẦY ĐỦ]: Đã vẽ toàn bộ {fullRoute.Count} điểm chốt trên bản đồ:");
+            AddLogisticsLog($"   {string.Join(" ➔ ", fullRoute.Select(p => $"({(int)p.X},{(int)p.Y})"))}");
+            AddLogisticsLog($"🚀 {bestCar.Id} bắt đầu di chuyển đến Cổng Vào lấy hàng...");
+
+            _ = SendMqttCommandAsync(bestCar.Id, "INBOUND_START");
+        }
+
+        private void BtnExecuteOutbound_Click(object sender, RoutedEventArgs e)
+        {
+            if (CboOutboundRack.SelectedIndex < 0 || CboOutboundRack.SelectedIndex >= _rackCards.Count) return;
+            var rack = _rackCards[CboOutboundRack.SelectedIndex];
+            if (rack.Occupied <= 0)
+            {
+                MessageBox.Show($"Kệ {rack.Id} hiện đang trống (0/20 khay), không thể rút hàng!", "Cảnh Báo Kho", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            string targetZone = int.Parse(rack.Id.Replace("RACK-", "")) <= 6 ? "Zone_Top" : "Zone_Bottom";
+
+            AgvHmiEntity? bestCar = null;
+            string selectedAgvOption = CboOutboundAgv.SelectedItem?.ToString() ?? "";
+            if (selectedAgvOption.StartsWith("AGV-"))
+            {
+                string forcedId = selectedAgvOption.Substring(0, 6);
+                if (_agvs.ContainsKey(forcedId)) bestCar = _agvs[forcedId];
+            }
+
+            if (bestCar == null)
+            {
+                var candidates = _agvs.Values
+                    .Where(a => a.Zone == targetZone && a.MissionStatus == "Patrolling" && a.ActiveWaypoints.Count == 0 && string.IsNullOrEmpty(a.ActiveOrderId))
+                    .ToList();
+                if (!candidates.Any())
+                {
+                    candidates = _agvs.Values.Where(a => a.MissionStatus == "Patrolling" && a.ActiveWaypoints.Count == 0 && string.IsNullOrEmpty(a.ActiveOrderId)).ToList();
+                }
+                if (candidates.Any())
+                {
+                    bestCar = candidates.OrderBy(c => Math.Abs(c.X - rack.StopPointOnTrack.X) + Math.Abs(c.Y - rack.StopPointOnTrack.Y)).First();
+                }
+            }
+
+            if (bestCar == null)
+            {
+                MessageBox.Show("Hiện tại toàn bộ AGV đang bận làm nhiệm vụ. Vui lòng đợi xe hoàn tất lượt chạy!", "Thông Báo", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            _outboundOrderCounter++;
+            string orderId = $"#OUT-{_outboundOrderCounter}";
+
+            var fullRoute = BuildOutboundFullRoute(bestCar, rack.StopPointOnTrack);
+            bestCar.PlannedFullRoute = fullRoute;
+            bestCar.ActiveWaypoints = BuildClockwisePath(bestCar, rack.StopPointOnTrack);
+            bestCar.MissionStatus = "Going_To_Pick_Rack";
+            bestCar.TargetAction = "REMOVE";
+            bestCar.AssignedRackId = rack.Id;
+            bestCar.CarryingPartName = "";
+            bestCar.ActiveOrderId = orderId;
+            bestCar.ActiveOrderType = "OUTBOUND";
+            bestCar.DestinationText = $"Lấy hàng {rack.Id}";
+
+            var orderItem = new LogisticsOrderItem
+            {
+                OrderId = orderId,
+                TypeText = "📤 TRẢ HÀNG",
+                RackId = rack.Id,
+                PartName = rack.PartName,
+                AgvId = bestCar.Id,
+                StatusText = $"Đang di chuyển đến {rack.Id} rút hàng...",
+                StatusColor = Brushes.OrangeRed,
+                TimeCreated = DateTime.Now.ToString("HH:mm:ss")
+            };
+            _logisticsOrders.Insert(0, orderItem);
+            TxtLogisticsOrderCount.Text = $"{_logisticsOrders.Count} Đơn hàng";
+
+            AddLogisticsLog("══════════════════════════════════════════════════════════");
+            AddLogisticsLog($"📤 [KHỞI TẠO ĐƠN HÀNG {orderId}]: Lấy khay từ {rack.Id} ({rack.PartName}) ➔ Trả ra Cổng Đầu Ra");
+            AddLogisticsLog($"🤖 [ĐIỀU PHỐI AGV]: Giao cho {bestCar.Id} (Vị trí hiện tại: X={Math.Round(bestCar.X)}, Y={Math.Round(bestCar.Y)})");
+            AddLogisticsLog($"📍 [QUY HOẠCH LỘ TRÌNH ĐẦY ĐỦ]: Đã vẽ toàn bộ {fullRoute.Count} điểm chốt trên bản đồ:");
+            AddLogisticsLog($"   {string.Join(" ➔ ", fullRoute.Select(p => $"({(int)p.X},{(int)p.Y})"))}");
+            AddLogisticsLog($"🚀 {bestCar.Id} bắt đầu di chuyển đến {rack.Id} rút khay hàng...");
+
+            _ = SendMqttCommandAsync(bestCar.Id, "OUTBOUND_START");
+        }
+
+        private List<Point> BuildPathFromDepotToRack(AgvHmiEntity car, Point rackStopPoint)
+        {
+            var path = new List<Point>();
+            if (car.Zone == "Zone_Top")
+            {
+                if (Math.Abs(car.Y - 160) < 15) path.Add(DEPOT_OUT_TOP);
+                path.Add(new Point(130, 60));
+                var sub = BuildClockwisePathFrom(new Point(130, 60), "Zone_Top", rackStopPoint);
+                path.AddRange(sub);
+            }
+            else
+            {
+                if (Math.Abs(car.Y - 460) < 15) path.Add(DEPOT_OUT_BOTTOM);
+                path.Add(new Point(130, 360));
+                var sub = BuildClockwisePathFrom(new Point(130, 360), "Zone_Bottom", rackStopPoint);
+                path.AddRange(sub);
+            }
+            return path;
+        }
+
+        private List<Point> BuildClockwisePath(AgvHmiEntity car, Point target)
+        {
+            return BuildClockwisePathFrom(new Point(car.X, car.Y), car.Zone, target);
+        }
+
+        private List<Point> BuildClockwisePathFrom(Point start, string zone, Point target)
+        {
+            var path = new List<Point>();
+
+            if (start.X < 125)
+            {
+                if (zone == "Zone_Top")
+                {
+                    if (Math.Abs(start.Y - 160) < 15) path.Add(DEPOT_OUT_TOP);
+                    start = new Point(130, 60);
+                    path.Add(start);
+                }
+                else
+                {
+                    if (Math.Abs(start.Y - 460) < 15) path.Add(DEPOT_OUT_BOTTOM);
+                    start = new Point(130, 360);
+                    path.Add(start);
+                }
+            }
+
+            if (zone == "Zone_Top")
+            {
+                var loop = new List<Point>
+                {
+                    new(130, 60), new(310, 60), new(490, 60), new(670, 60), 
+                    new(670, 160), new(490, 160), new(310, 160), new(130, 160) 
+                };
+
+                int startIdx = GetForwardNodeIndex(start, loop);
+                int targetIdx = loop.FindIndex(p => Math.Abs(p.X - target.X) < 5 && Math.Abs(p.Y - target.Y) < 5);
+                if (targetIdx == -1) targetIdx = 0;
+
+                int idx = startIdx;
+                while (true)
+                {
+                    path.Add(loop[idx]);
+                    if (idx == targetIdx) break;
+                    idx = (idx + 1) % loop.Count;
+                }
+            }
+            else if (zone == "Zone_Bottom")
+            {
+                var loop = new List<Point>
+                {
+                    new(130, 360), new(310, 360), new(490, 360), new(670, 360), 
+                    new(670, 460), new(490, 460), new(310, 460), new(130, 460) 
+                };
+
+                int startIdx = GetForwardNodeIndex(start, loop);
+                int targetIdx = loop.FindIndex(p => Math.Abs(p.X - target.X) < 5 && Math.Abs(p.Y - target.Y) < 5);
+                if (targetIdx == -1) targetIdx = 0;
+
+                int idx = startIdx;
+                while (true)
+                {
+                    path.Add(loop[idx]);
+                    if (idx == targetIdx) break;
+                    idx = (idx + 1) % loop.Count;
+                }
+            }
+            else
+            {
+                path.Add(target);
             }
 
             return path;
         }
 
-        private double DistanceToRoute(Point[] route, Point p)
+        private int GetForwardNodeIndex(Point cur, List<Point> loop)
         {
-            double minD = double.MaxValue;
-            for (int i = 0; i < route.Length - 1; i++)
+            for (int i = 0; i < loop.Count; i++)
             {
-                Point a = route[i];
-                Point b = route[i + 1];
-                double dx = b.X - a.X;
-                double dy = b.Y - a.Y;
-                double t = Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / (dx * dx + dy * dy), 0, 1);
-                Point proj = new Point(a.X + t * dx, a.Y + t * dy);
-                double d = Math.Sqrt(Math.Pow(p.X - proj.X, 2) + Math.Pow(p.Y - proj.Y, 2));
-                if (d < minD) minD = d;
+                if (Math.Abs(cur.X - loop[i].X) < 5 && Math.Abs(cur.Y - loop[i].Y) < 5)
+                {
+                    return (i + 1) % loop.Count;
+                }
             }
-            return minD;
+
+            double yMin = loop.Min(p => p.Y);
+            double yMax = loop.Max(p => p.Y);
+            double xMin = loop.Min(p => p.X);
+            double xMax = loop.Max(p => p.X);
+
+            if (Math.Abs(cur.Y - yMin) < 15)
+            {
+                int next = loop.FindIndex(p => Math.Abs(p.Y - yMin) < 5 && p.X > cur.X + 5);
+                if (next != -1) return next;
+                return loop.FindIndex(p => Math.Abs(p.X - xMax) < 5 && Math.Abs(p.Y - yMin) < 5);
+            }
+            if (Math.Abs(cur.X - xMax) < 15)
+            {
+                return loop.FindIndex(p => Math.Abs(p.X - xMax) < 5 && Math.Abs(p.Y - yMax) < 5);
+            }
+            if (Math.Abs(cur.Y - yMax) < 15)
+            {
+                int next = loop.FindLastIndex(p => Math.Abs(p.Y - yMax) < 5 && p.X < cur.X - 5);
+                if (next != -1) return next;
+                return loop.FindIndex(p => Math.Abs(p.X - xMin) < 5 && Math.Abs(p.Y - yMax) < 5);
+            }
+            return loop.FindIndex(p => Math.Abs(p.X - xMin) < 5 && Math.Abs(p.Y - yMin) < 5);
         }
 
-        // =========================================================================
-        // 4. CHUYỂN CHẾ ĐỘ THỦ CÔNG / TỰ ĐỘNG
-        // =========================================================================
-        private async void BtnToggleMode_Click(object sender, RoutedEventArgs e)
+        private void ResumePatrolClockwise(AgvHmiEntity car)
+        {
+            car.CarryingPartName = "";
+            car.AssignedRackId = "";
+            car.ActiveWaypoints.Clear();
+
+            if (car.X < 125)
+            {
+                car.MissionStatus = "Exiting_Depot";
+                if (car.Zone == "Zone_Top")
+                {
+                    car.ActiveWaypoints.Add(DEPOT_OUT_TOP);
+                    car.ActiveWaypoints.Add(new Point(130, 60));
+                }
+                else
+                {
+                    car.ActiveWaypoints.Add(DEPOT_OUT_BOTTOM);
+                    car.ActiveWaypoints.Add(new Point(130, 360));
+                }
+            }
+            else
+            {
+                car.MissionStatus = "Patrolling";
+                if (car.Zone == "Zone_Top" || car.Zone == "Zone_Bottom")
+                {
+                    var loop = car.PatrolNodes.ToList();
+                    car.CurrentPatrolIndex = GetForwardNodeIndex(new Point(car.X, car.Y), loop);
+                    Point nextTarget = car.PatrolNodes[car.CurrentPatrolIndex];
+                    double dx = nextTarget.X - car.X;
+                    double dy = nextTarget.Y - car.Y;
+                    car.Heading = Math.Abs(dx) >= Math.Abs(dy) ? (dx > 0 ? "RIGHT" : "LEFT") : (dy > 0 ? "DOWN" : "UP");
+                }
+            }
+        }
+
+        private void ExecuteManualMove(string action)
+        {
+            if (!_isManualMode || _isEStopped) return;
+            if (!_agvs.ContainsKey(_selectedAgvId)) return;
+
+            var car = _agvs[_selectedAgvId];
+            if (action == "STOP")
+            {
+                AddLog($"[THỦ CÔNG] DỪNG XE {car.Id}!");
+                _ = SendMqttCommandAsync(_selectedAgvId, "STOP");
+                return;
+            }
+
+            double step = 20.0;
+            double curX = car.X;
+            double curY = car.Y;
+
+            double nearestRow = TRACK_ROWS.OrderBy(r => Math.Abs(curY - r)).First();
+            double nearestCol = TRACK_COLS.OrderBy(c => Math.Abs(curX - c)).First();
+
+            bool onHorizontalTrack = Math.Abs(curY - nearestRow) < 6.0;
+            bool onVerticalTrack = Math.Abs(curX - nearestCol) < 6.0;
+
+            if (action == "LEFT" || action == "RIGHT")
+            {
+                if (!onHorizontalTrack)
+                {
+                    if (Math.Abs(curY - nearestRow) <= 15.0)
+                    {
+                        car.Y = nearestRow;
+                        onHorizontalTrack = true;
+                    }
+                    else
+                    {
+                        AddLog($"⚠️ [THỦ CÔNG] {car.Id} phải tới ngã tư mới được rẽ ngang!");
+                        return;
+                    }
+                }
+
+                car.Y = nearestRow;
+                car.Heading = action;
+
+                double minX = (nearestRow == 60 || nearestRow == 160 || nearestRow == 360 || nearestRow == 460) ? 40 : 130;
+                double maxX = 670;
+
+                if (action == "LEFT") car.X = Math.Max(minX, curX - step);
+                else car.X = Math.Min(maxX, curX + step);
+            }
+            else if (action == "UP" || action == "DOWN")
+            {
+                if (curX < 125)
+                {
+                    AddLog($"⚠️ [THỦ CÔNG] Nhánh kho chỉ có ray ngang, không thể rẽ dọc!");
+                    return;
+                }
+
+                if (!onVerticalTrack)
+                {
+                    if (Math.Abs(curX - nearestCol) <= 15.0)
+                    {
+                        car.X = nearestCol;
+                        onVerticalTrack = true;
+                    }
+                    else
+                    {
+                        AddLog($"⚠️ [THỦ CÔNG] {car.Id} phải tới cột giao lộ mới được rẽ dọc!");
+                        return;
+                    }
+                }
+
+                car.X = nearestCol;
+                car.Heading = action;
+
+                double minY = 60;
+                double maxY = 460;
+
+                if (action == "UP") car.Y = Math.Max(minY, curY - step);
+                else car.Y = Math.Min(maxY, curY + step);
+            }
+
+            _ = SendMqttCommandAsync(_selectedAgvId, action);
+        }
+
+        private void ExecuteManualCargoOperation()
+        {
+            if (!_isManualMode || _isEStopped) return;
+            if (!_agvs.ContainsKey(_selectedAgvId)) return;
+
+            var car = _agvs[_selectedAgvId];
+            Point currentPos = new Point(car.X, car.Y);
+
+            bool isNearDepot = (Math.Abs(car.X - 40) < 30);
+            if (isNearDepot)
+            {
+                if (string.IsNullOrEmpty(car.CarryingPartName))
+                {
+                    car.CarryingPartName = "Linh kiện Kho Ngoài";
+                    AddLog($"📦 [THỦ CÔNG] {car.Id} đã bốc hàng từ Kho Ngoài!");
+                }
+                else
+                {
+                    car.CarryingPartName = "";
+                    AddLog($"📦 [THỦ CÔNG] {car.Id} đã trả hàng về Kho Ngoài (Xe rỗng).");
+                }
+                return;
+            }
+
+            RackViewModel? nearestRack = null;
+            double minRackDist = double.MaxValue;
+            foreach (var rack in _rackCards)
+            {
+                double d = Math.Sqrt(Math.Pow(currentPos.X - rack.StopPointOnTrack.X, 2) + Math.Pow(currentPos.Y - rack.StopPointOnTrack.Y, 2));
+                if (d < minRackDist) { minRackDist = d; nearestRack = rack; }
+            }
+
+            if (nearestRack != null && minRackDist <= 36.0)
+            {
+                var wmsGroup = _wmsGroups.FirstOrDefault(g => g.RackId == nearestRack.Id);
+                if (!string.IsNullOrEmpty(car.CarryingPartName))
+                {
+                    if (nearestRack.Occupied < 20 && wmsGroup != null)
+                    {
+                        var emptySlot = wmsGroup.MiniSlots.FirstOrDefault(s => !s.Color.ToString().Contains("16A34A", StringComparison.OrdinalIgnoreCase));
+                        if (emptySlot != null) emptySlot.Color = new SolidColorBrush(Color.FromRgb(22, 163, 74));
+                        int newOcc = nearestRack.Occupied + 1;
+                        wmsGroup.CountText = $"{newOcc}/20 Khay";
+                        RecalculateAiPrediction(nearestRack.Id, newOcc);
+                        AddLog($"✅ [THỦ CÔNG] {car.Id} nạp khay vào {nearestRack.Id} (Tồn mới: {newOcc}/20).");
+                        car.CarryingPartName = "";
+                    }
+                }
+                else
+                {
+                    if (nearestRack.Occupied > 0 && wmsGroup != null)
+                    {
+                        var occSlot = wmsGroup.MiniSlots.LastOrDefault(s => s.Color.ToString().Contains("16A34A", StringComparison.OrdinalIgnoreCase));
+                        if (occSlot != null) occSlot.Color = new SolidColorBrush(Color.FromRgb(241, 245, 249));
+                        int newOcc = nearestRack.Occupied - 1;
+                        wmsGroup.CountText = $"{newOcc}/20 Khay";
+                        RecalculateAiPrediction(nearestRack.Id, newOcc);
+                        car.CarryingPartName = nearestRack.PartName;
+                        AddLog($"📦 [THỦ CÔNG] {car.Id} rút khay [{nearestRack.PartName}] từ {nearestRack.Id}.");
+                    }
+                }
+                return;
+            }
+
+            AddLog($"⚠️ [THỦ CÔNG] {car.Id} không ở gần Kho Ngoài hoặc Kệ hàng!");
+        }
+
+        public void BtnManualCargo_Click(object sender, RoutedEventArgs e)
+        {
+            ExecuteManualCargoOperation();
+            this.Focus();
+        }
+
+        public void Window_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (!_isManualMode || _isEStopped) return;
+            string action = "";
+            switch (e.Key)
+            {
+                case Key.Up: case Key.W: action = "UP"; break;
+                case Key.Down: case Key.S: action = "DOWN"; break;
+                case Key.Left: case Key.A: action = "LEFT"; break;
+                case Key.Right: case Key.D: action = "RIGHT"; break;
+                case Key.Space: action = "STOP"; break;
+                case Key.E: ExecuteManualCargoOperation(); e.Handled = true; return;
+            }
+
+            if (!string.IsNullOrEmpty(action))
+            {
+                e.Handled = true;
+                ExecuteManualMove(action);
+            }
+        }
+
+        public void BtnManualMove_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_isManualMode || _isEStopped) return;
+            string act = (sender as Button)?.Tag?.ToString() ?? "";
+            if (!string.IsNullOrEmpty(act)) ExecuteManualMove(act);
+            this.Focus();
+        }
+
+        public async void BtnToggleMode_Click(object sender, RoutedEventArgs e)
         {
             if (_isEStopped) { RecoverFromEStop(); return; }
 
@@ -648,7 +1323,7 @@ namespace AgvHmiApp
                 TxtCurrentMode.Text = "CHẾ ĐỘ: THỦ CÔNG";
                 TxtCurrentMode.Foreground = Brushes.DarkOrange;
                 BtnToggleMode.Content = "TRẢ VỀ TỰ ĐỘNG";
-                AddLog($"Chuyển {_selectedAgvId} sang THỦ CÔNG");
+                AddLog($"Chuyển {_selectedAgvId} sang THỦ CÔNG.");
                 this.Focus();
             }
             else
@@ -659,883 +1334,726 @@ namespace AgvHmiApp
 
                 if (_agvs.ContainsKey(_selectedAgvId))
                 {
-                    var car = _agvs[_selectedAgvId];
-                    Point currentPos = new Point(car.X, car.Y);
-
-                    Point snappedNode = FindClosestGridIntersection(currentPos);
-                    car.X = snappedNode.X;
-                    car.Y = snappedNode.Y;
-
-                    double distToZone = DistanceToRoute(car.Route, snappedNode);
-
-                    if (distToZone <= 20.0)
-                    {
-                        car.IsReturningHome = false;
-                        car.MissionStatus = "Patrolling";
-                        car.Distance = ProjectPositionToRouteDistance(car, snappedNode);
-
-                        var nextP = CalculatePoint(car, car.Distance + 2.0);
-                        car.Heading = nextP.Heading;
-
-                        AddLog($"✅ {car.Id} đã nằm trên vòng đi -> Tiếp tục tuần tra tự động ngay tại ({car.X}, {car.Y}).");
-                    }
-                    else
-                    {
-                        Point closestEntryNode = FindClosestNodeOnZoneRoute(car, snappedNode);
-
-                        car.IsReturningHome = true;
-                        car.MissionStatus = "Returning Home";
-                        car.ReturnWaypoints = BuildReturnPath(snappedNode, closestEntryNode);
-
-                        AddLog($"Xe {car.Id} tự tìm đường ngắn nhất tới điểm nhập vòng ({closestEntryNode.X}, {closestEntryNode.Y}) để đi tiếp!");
-                    }
+                    ResumePatrolClockwise(_agvs[_selectedAgvId]);
+                    AddLog($"🔄 {_selectedAgvId} đã trở về luồng tự động 1 chiều!");
                 }
             }
 
             await SendMqttCommandAsync(_selectedAgvId, _isManualMode ? "MODE_MANUAL" : "MODE_AUTO");
         }
 
-        private double ProjectPositionToRouteDistance(AgvHmiEntity car, Point p)
-        {
-            double bestDistOnRoute = 0;
-            double minDistanceSquared = double.MaxValue;
-            double accumDist = 0;
-
-            for (int i = 0; i < car.Route.Length - 1; i++)
-            {
-                Point a = car.Route[i];
-                Point b = car.Route[i + 1];
-                double segLen = car.SegLengths[i];
-                if (segLen <= 0.001) continue;
-
-                double dx = b.X - a.X;
-                double dy = b.Y - a.Y;
-                double t = ((p.X - a.X) * dx + (p.Y - a.Y) * dy) / (dx * dx + dy * dy);
-                t = Math.Clamp(t, 0.0, 1.0);
-
-                double projX = a.X + t * dx;
-                double projY = a.Y + t * dy;
-                double distSq = (p.X - projX) * (p.X - projX) + (p.Y - projY) * (p.Y - projY);
-
-                if (distSq < minDistanceSquared)
-                {
-                    minDistanceSquared = distSq;
-                    bestDistOnRoute = accumDist + t * segLen;
-                }
-                accumDist += segLen;
-            }
-
-            return bestDistOnRoute;
-        }
-
-        // =========================================================================
-        // 5. NẠP DỮ LIỆU ASYNC & TRUY XUẤT THEO NGÀY/THÁNG/NĂM/GIỜ & KỆ
-        // =========================================================================
-        private void InitDatasetFile()
-        {
-            _csvFilePath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "RUNTIME_TRAINING_DATA.csv");
-            lock (_csvLock)
-            {
-                if (!File.Exists(_csvFilePath))
-                {
-                    var sb = new StringBuilder();
-                    sb.AppendLine("timestamp,rack_id,part_name,occupied,total_slots,occupancy_rate,lstm_prob,xgb_prob,max_prob,winner,risk_label");
-
-                    var now = DateTime.Now;
-                    foreach (var rack in _rackCards)
-                    {
-                        double rate = (rack.Occupied * 100.0) / 20.0;
-                        string risk = rack.Occupied >= 16 ? "OVERLOAD_RISK" : (rack.Occupied <= 5 ? "DEPLETION_RISK" : "SAFE");
-
-                        for (int k = 15; k >= 0; k--)
-                        {
-                            string timeStr = now.AddHours(-k * 3).ToString("yyyy-MM-dd HH:mm:ss");
-                            double lstm = Math.Min(98.0, 42.0 + (rack.Occupied % 6) * 7.5);
-                            double xgb = Math.Min(99.0, 40.0 + (rack.Occupied % 5) * 8.4);
-                            double mx = Math.Max(lstm, xgb);
-                            string win = lstm >= xgb ? "LSTM" : "XGBoost";
-                            sb.AppendLine($"{timeStr},{rack.Id},{rack.PartName},{rack.Occupied},20,{rate:F1}%,{lstm:F1}%,{xgb:F1}%,{mx:F1}%,{win},{risk}");
-                        }
-                    }
-                    File.WriteAllText(_csvFilePath, sb.ToString());
-                }
-            }
-
-            Task.Run(LoadCsvToMemoryAsync);
-        }
-
-        private async Task LoadCsvToMemoryAsync()
-        {
-            if (!File.Exists(_csvFilePath)) return;
-
-            var list = new List<CsvRecordModel>();
-            try
-            {
-                string[] lines;
-                lock (_csvLock)
-                {
-                    lines = File.ReadAllLines(_csvFilePath);
-                }
-
-                for (int i = 1; i < lines.Length; i++)
-                {
-                    string line = lines[i];
-                    if (string.IsNullOrWhiteSpace(line)) continue;
-                    string[] cols = line.Split(',');
-                    if (cols.Length < 11) continue;
-
-                    DateTime dt;
-                    if (!DateTime.TryParseExact(cols[0], "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out dt))
-                    {
-                        if (!DateTime.TryParse(cols[0], out dt)) dt = DateTime.Now;
-                    }
-
-                    if (cols.Length >= 13)
-                    {
-                        list.Add(new CsvRecordModel
-                        {
-                            Timestamp = cols[0],
-                            ParsedTime = dt,
-                            RackId = cols[2],
-                            PartName = cols[4],
-                            Occupied = int.TryParse(cols[6], out int occ) ? occ : 0,
-                            TotalSlots = 20,
-                            OccupancyRate = $"{((int.TryParse(cols[6], out int o) ? o : 0) * 100 / 20)}%",
-                            LstmProb = cols[8],
-                            XgbProb = cols[9],
-                            MaxProb = cols[10],
-                            Winner = cols[11],
-                            RiskLabel = cols[12]
-                        });
-                    }
-                    else
-                    {
-                        list.Add(new CsvRecordModel
-                        {
-                            Timestamp = cols[0],
-                            ParsedTime = dt,
-                            RackId = cols[1],
-                            PartName = cols[2],
-                            Occupied = int.TryParse(cols[3], out int occ) ? occ : 0,
-                            TotalSlots = int.TryParse(cols[4], out int tot) ? tot : 20,
-                            OccupancyRate = cols[5],
-                            LstmProb = cols[6],
-                            XgbProb = cols[7],
-                            MaxProb = cols[8],
-                            Winner = cols[9],
-                            RiskLabel = cols[10]
-                        });
-                    }
-                }
-
-                await Dispatcher.InvokeAsync(() =>
-                {
-                    _recordsCache.Clear();
-                    _recordsCache.AddRange(list);
-
-                    _displayRecords.Clear();
-                    foreach (var item in _recordsCache.TakeLast(300).Reverse())
-                    {
-                        _displayRecords.Add(item);
-                    }
-
-                    TxtRecordCount.Text = $"{_recordsCache.Count} Bản ghi";
-
-                    UpdateChartByFilter();
-                });
-            }
-            catch { }
-        }
-
-        private void UpdateChartByFilter()
-        {
-            if (!_isFilterInitialized) return;
-
-            string targetRack = CboFilterRack.SelectedItem?.ToString() ?? "RACK-01";
-            string hourFilter = (CboFilterHour.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Cả ngày (00h - 24h)";
-
-            DateTime fromDate = DpFromDate.SelectedDate?.Date ?? DateTime.Today.AddDays(-30);
-            DateTime toDate = (DpToDate.SelectedDate?.Date ?? DateTime.Today).AddDays(1).AddTicks(-1);
-
-            DateTime now = DateTime.Now;
-
-            var query = _recordsCache.Where(r => r.RackId == targetRack && r.ParsedTime >= fromDate && r.ParsedTime <= toDate);
-
-            if (hourFilter.Contains("Ca Sáng"))
-            {
-                query = query.Where(r => r.ParsedTime.Hour >= 6 && r.ParsedTime.Hour < 14);
-            }
-            else if (hourFilter.Contains("Ca Chiều"))
-            {
-                query = query.Where(r => r.ParsedTime.Hour >= 14 && r.ParsedTime.Hour < 22);
-            }
-            else if (hourFilter.Contains("Ca Đêm"))
-            {
-                query = query.Where(r => r.ParsedTime.Hour >= 22 || r.ParsedTime.Hour < 6);
-            }
-            else if (hourFilter.Contains("1 Giờ"))
-            {
-                query = query.Where(r => r.ParsedTime >= now.AddHours(-1));
-            }
-            else if (hourFilter.Contains("4 Giờ"))
-            {
-                query = query.Where(r => r.ParsedTime >= now.AddHours(-4));
-            }
-
-            var rackRecords = query.OrderBy(r => r.ParsedTime).ToList();
-
-            string fromStr = fromDate.ToString("dd/MM/yyyy");
-            string toStr = (DpToDate.SelectedDate ?? DateTime.Today).ToString("dd/MM/yyyy");
-            TxtSlotFilterSummary.Text = $"{targetRack} | {fromStr} ➔ {toStr} ({hourFilter})";
-            TxtChartTitle.Text = $"📈 BIỂU ĐỒ AI CỦA {targetRack} TỪ {fromStr} ĐẾN {toStr} ({rackRecords.Count} Mốc)";
-
-            var lstmData = new List<double>();
-            var xgbData = new List<double>();
-            var timeLabels = new List<string>();
-
-            var displayPoints = rackRecords.TakeLast(25).ToList();
-
-            foreach (var r in displayPoints)
-            {
-                if (double.TryParse(r.LstmProb.Replace("%", ""), out double lVal)) lstmData.Add(lVal);
-                if (double.TryParse(r.XgbProb.Replace("%", ""), out double xVal)) xgbData.Add(xVal);
-
-                if (fromDate.Date == toDate.Date || (displayPoints.Count > 0 && displayPoints.First().ParsedTime.Date == displayPoints.Last().ParsedTime.Date))
-                {
-                    timeLabels.Add(r.ParsedTime.ToString("HH:mm"));
-                }
-                else
-                {
-                    timeLabels.Add(r.ParsedTime.ToString("dd/MM HH:mm"));
-                }
-            }
-
-            DrawAiTrendChartWithTime(lstmData, xgbData, timeLabels);
-        }
-
-        private void DrawAiTrendChartWithTime(List<double> lstmPoints, List<double> xgbPoints, List<string> timeLabels)
-        {
-            ChartCanvas.Children.Clear();
-            if (lstmPoints.Count < 2) return;
-
-            double canvasW = ChartCanvas.ActualWidth > 0 ? ChartCanvas.ActualWidth : 850;
-            double canvasH = 130.0;
-            double stepX = canvasW / (Math.Max(lstmPoints.Count - 1, 1));
-
-            for (int p = 20; p <= 100; p += 20)
-            {
-                double y = canvasH - (p / 100.0 * 95.0 + 20.0);
-                var gridLine = new Line { X1 = 0, Y1 = y, X2 = canvasW, Y2 = y, Stroke = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255)), StrokeThickness = 1 };
-                ChartCanvas.Children.Add(gridLine);
-
-                var txtPercent = new TextBlock { Text = $"{p}%", FontSize = 8.5, Foreground = new SolidColorBrush(Color.FromArgb(90, 255, 255, 255)) };
-                Canvas.SetLeft(txtPercent, 4); Canvas.SetTop(txtPercent, y - 10);
-                ChartCanvas.Children.Add(txtPercent);
-            }
-
-            var lstmPoly = new Polyline { Stroke = new SolidColorBrush(Color.FromRgb(37, 99, 235)), StrokeThickness = 2.5 };
-            var xgbPoly = new Polyline { Stroke = new SolidColorBrush(Color.FromRgb(220, 38, 38)), StrokeThickness = 2.5 };
-
-            for (int i = 0; i < lstmPoints.Count; i++)
-            {
-                double x = i * stepX;
-                double yLstm = canvasH - (lstmPoints[i] / 100.0 * 95.0 + 20.0);
-                double yXgb = canvasH - (xgbPoints[i] / 100.0 * 95.0 + 20.0);
-
-                lstmPoly.Points.Add(new Point(x, yLstm));
-                xgbPoly.Points.Add(new Point(x, yXgb));
-
-                var dotLstm = new Ellipse { Width = 5, Height = 5, Fill = Brushes.DeepSkyBlue };
-                Canvas.SetLeft(dotLstm, x - 2.5); Canvas.SetTop(dotLstm, yLstm - 2.5);
-                ChartCanvas.Children.Add(dotLstm);
-
-                var dotXgb = new Ellipse { Width = 5, Height = 5, Fill = Brushes.Tomato };
-                Canvas.SetLeft(dotXgb, x - 2.5); Canvas.SetTop(dotXgb, yXgb - 2.5);
-                ChartCanvas.Children.Add(dotXgb);
-
-                if (i % 3 == 0 && i < timeLabels.Count)
-                {
-                    var txtTime = new TextBlock
-                    {
-                        Text = timeLabels[i],
-                        FontSize = 8.5,
-                        Foreground = new SolidColorBrush(Color.FromArgb(140, 255, 255, 255))
-                    };
-                    Canvas.SetLeft(txtTime, Math.Max(0, x - 22));
-                    Canvas.SetTop(txtTime, canvasH - 16);
-                    ChartCanvas.Children.Add(txtTime);
-                }
-            }
-
-            ChartCanvas.Children.Add(lstmPoly);
-            ChartCanvas.Children.Add(xgbPoly);
-        }
-
-        private void FilterSelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            UpdateChartByFilter();
-        }
-
-        private void DatePicker_SelectedDateChanged(object? sender, SelectionChangedEventArgs e)
-        {
-            UpdateChartByFilter();
-        }
-
-        private void BtnSetToday_Click(object sender, RoutedEventArgs e)
-        {
-            DpFromDate.SelectedDate = DateTime.Today;
-            DpToDate.SelectedDate = DateTime.Today;
-            CboFilterHour.SelectedIndex = 0;
-            UpdateChartByFilter();
-        }
-
-        private void BtnReloadCsv_Click(object sender, RoutedEventArgs e)
-        {
-            Task.Run(LoadCsvToMemoryAsync);
-            AddLog("Đã nạp lại toàn bộ dữ liệu từ RUNTIME_TRAINING_DATA.csv.");
-        }
-
-        // =========================================================================
-        // 6. THUẬT TOÁN SUY LUẬN AI DỰ BÁO TỨC THỜI
-        // =========================================================================
-        private void RecalculateAiPrediction(string rackId, int newOccupied)
-        {
-            var card = _rackCards.FirstOrDefault(c => c.Id == rackId);
-            var aiRow = _aiMatrixRows.FirstOrDefault(r => r.Id == rackId);
-            if (card == null || aiRow == null) return;
-
-            card.Occupied = newOccupied;
-            card.Name = $"Kệ {rackId.Replace("RACK-", "")}: {card.PartName} ({newOccupied}/20)";
-
-            double occRate = (newOccupied * 100.0) / 20.0;
-            double lstmProb, xgbProb;
-            string winner, riskLabel;
-
-            if (newOccupied >= 16)
-            {
-                xgbProb = Math.Min(99.4, 85.0 + (newOccupied - 16) * 3.6);
-                lstmProb = Math.Min(95.0, 78.0 + (newOccupied - 16) * 4.2);
-                winner = "XGBoost";
-                riskLabel = "OVERLOAD_RISK";
-                card.StatusText = $"🔴 QUÁ TẢI ({xgbProb:F1}%)";
-                card.StatusColor = Brushes.Crimson;
-
-                card.TargetRestSeconds = 10.0;
-                card.RestSecondsRemaining = 5.0;
-            }
-            else if (newOccupied <= 5)
-            {
-                lstmProb = Math.Min(98.8, 80.0 + (5 - newOccupied) * 3.7);
-                xgbProb = Math.Min(91.0, 74.0 + (5 - newOccupied) * 3.4);
-                winner = "LSTM";
-                riskLabel = "DEPLETION_RISK";
-                card.StatusText = $"🟡 CẠN KHAY ({lstmProb:F1}%)";
-                card.StatusColor = Brushes.Goldenrod;
-
-                card.TargetRestSeconds = 10.0;
-                card.RestSecondsRemaining = 5.0;
-            }
-            else
-            {
-                lstmProb = Math.Round(20.0 + (newOccupied % 5) * 2.5, 1);
-                xgbProb = Math.Round(18.0 + (newOccupied % 4) * 2.8, 1);
-                winner = lstmProb >= xgbProb ? "LSTM" : "XGBoost";
-                riskLabel = "SAFE";
-                card.StatusText = $"🟢 AN TOÀN ({Math.Max(lstmProb, xgbProb):F1}%)";
-                card.StatusColor = Brushes.ForestGreen;
-
-                card.TargetRestSeconds = 20.0;
-                card.RestSecondsRemaining = 12.0;
-            }
-
-            double maxProb = Math.Max(lstmProb, xgbProb);
-
-            aiRow.SlotDisplay = $"{newOccupied} / 20";
-            aiRow.OccupancyRate = $"{occRate:F0}%";
-            aiRow.LstmProb = $"{lstmProb:F1}%";
-            aiRow.XgbProb = $"{xgbProb:F1}%";
-            aiRow.MaxProb = $"{maxProb:F1}%";
-            aiRow.Winner = winner;
-            aiRow.StatusText = newOccupied >= 16 ? "QUÁ TẢI (RỦI RO)" : (newOccupied <= 5 ? "CẠN KHAY (CẢNH BÁO)" : "AN TOÀN");
-
-            TxtAiOverload.Text = $"{_rackCards.Count(r => r.Occupied >= 16)} Kệ";
-            TxtAiDeplete.Text = $"{_rackCards.Count(r => r.Occupied <= 5)} Kệ";
-            TxtAiSafe.Text = $"{_rackCards.Count(r => r.Occupied > 5 && r.Occupied < 16)} Kệ";
-
-            var now = DateTime.Now;
-            card.LastServicedTime = now;
-
-            var newRecord = new CsvRecordModel
-            {
-                Timestamp = now.ToString("yyyy-MM-dd HH:mm:ss"),
-                ParsedTime = now,
-                RackId = rackId,
-                PartName = card.PartName,
-                Occupied = newOccupied,
-                TotalSlots = 20,
-                OccupancyRate = $"{occRate:F1}%",
-                LstmProb = $"{lstmProb:F1}%",
-                XgbProb = $"{xgbProb:F1}%",
-                MaxProb = $"{maxProb:F1}%",
-                Winner = winner,
-                RiskLabel = riskLabel
-            };
-
-            _recordsCache.Add(newRecord);
-            _displayRecords.Insert(0, newRecord);
-            TxtRecordCount.Text = $"{_recordsCache.Count} Bản ghi";
-
-            string curFilterRack = CboFilterRack.SelectedItem?.ToString() ?? "";
-            if (curFilterRack == rackId)
-            {
-                UpdateChartByFilter();
-            }
-
-            Task.Run(() =>
-            {
-                try
-                {
-                    string line = $"{newRecord.Timestamp},{rackId},{card.PartName},{newOccupied},20,{occRate:F1}%,{lstmProb:F1}%,{xgbProb:F1}%,{maxProb:F1}%,{winner},{riskLabel}";
-                    lock (_csvLock)
-                    {
-                        File.AppendAllText(_csvFilePath, line + Environment.NewLine);
-                    }
-                }
-                catch { }
-            });
-        }
-
-        // =========================================================================
-        // 7. BỘ TÍNH TOÁN THEO LỆNH NGƯỜI DÙNG & TỰ CÂN BẰNG TẢI
-        // =========================================================================
         private async void AiMissionDispatchLoop(object? sender, EventArgs e)
         {
             if (_isEStopped || _isManualMode) return;
 
-            // =====================================================================
-            // CHIẾN LƯỢC 1: NẾU NGƯỜI VẬN HÀNH ĐÃ PHÁT LỆNH MỤC TIÊU CHO MỘT KỆ CỤ THỂ
-            // =====================================================================
-            if (!string.IsNullOrEmpty(_targetOrderRackId) && _targetOrderQuantity >= 0)
+            bool isTopDepotLocked = _agvs.Values.Any(a => a.Zone == "Zone_Top" && (
+                a.MissionStatus == "Going_To_Depot" || a.MissionStatus == "Loading_At_Depot" ||
+                a.MissionStatus == "Returning_Cargo_To_Depot" || a.MissionStatus == "Unloading_At_Depot" ||
+                a.MissionStatus == "Exiting_Depot" || a.MissionStatus == "Going_To_Charger" || a.MissionStatus == "Charging"));
+
+            bool isBottomDepotLocked = _agvs.Values.Any(a => a.Zone == "Zone_Bottom" && (
+                a.MissionStatus == "Going_To_Depot" || a.MissionStatus == "Loading_At_Depot" ||
+                a.MissionStatus == "Returning_Cargo_To_Depot" || a.MissionStatus == "Unloading_At_Depot" ||
+                a.MissionStatus == "Exiting_Depot" || a.MissionStatus == "Going_To_Charger" || a.MissionStatus == "Charging"));
+
+            // 1. TỰ ĐỘNG ĐIỀU PHỐI VỀ TRẠM SẠC KHI PIN YẾU (<= 25%)
+            foreach (var car in _agvs.Values)
             {
-                var targetRack = _rackCards.FirstOrDefault(r => r.Id == _targetOrderRackId);
-                if (targetRack != null)
+                if (car.BatteryLevel <= 25.0 && !car.IsCharging && car.MissionStatus == "Patrolling" &&
+                    car.ActiveWaypoints.Count == 0 && string.IsNullOrEmpty(car.CarryingPartName))
                 {
-                    // Đã đạt mục tiêu -> Hoàn tất lệnh
-                    if (targetRack.Occupied == _targetOrderQuantity)
+                    bool isZoneDepotLocked = car.Zone == "Zone_Bottom" ? isBottomDepotLocked : isTopDepotLocked;
+                    if (!isZoneDepotLocked)
                     {
-                        TxtActiveOrderInfo.Text = $"✅ Hoàn thành: {targetRack.Id} đạt {_targetOrderQuantity}/20";
-                        AddLog($"🎉 LỆNH HOÀN THÀNH: {targetRack.Id} đã đạt chính xác số lượng mục tiêu: {_targetOrderQuantity}/20 khay!");
-                        _targetOrderRackId = null;
-                        _targetOrderQuantity = -1;
-                        return;
+                        car.MissionStatus = "Going_To_Charger";
+                        car.AssignedRackId = "";
+                        car.DestinationText = "Trạm sạc ⚡";
+                        car.ActiveWaypoints = BuildPathToCharger(car);
+
+                        if (car.Zone == "Zone_Bottom") isBottomDepotLocked = true;
+                        else isTopDepotLocked = true;
+
+                        AddLog($"🔋 [PIN YẾU] {car.Id} (Còn {Math.Round(car.BatteryLevel)}%) ➔ Tự động về Trạm Sạc!");
+                        _ = SendMqttCommandAsync(car.Id, "GOTO_CHARGER");
                     }
+                }
+            }
 
-                    // Kệ đang trong thời gian nghỉ của lần thao tác trước -> Chờ hết nghỉ
-                    if (targetRack.RestSecondsRemaining > 0) return;
-
-                    // Nếu chưa có xe nào được phân công tới kệ này
-                    if (!_agvs.Values.Any(a => a.AssignedRackId == targetRack.Id))
+            if (_isExecutingQueue && _orderQueue.Count > 0)
+            {
+                for (int i = _orderQueue.Count - 1; i >= 0; i--)
+                {
+                    var ord = _orderQueue[i];
+                    var rCard = _rackCards.FirstOrDefault(r => r.Id == ord.RackId);
+                    if (rCard != null && rCard.Occupied == ord.TargetQuantity)
                     {
-                        // Tìm xe nào quản lý kệ này và đang rảnh
-                        var candidate = _agvs.Values.FirstOrDefault(a => a.ManagedRackIds.Contains(targetRack.Id) && a.MissionStatus == "Patrolling" && !a.IsReturningHome);
-                        if (candidate != null)
+                        bool anyCarEnRoute = _agvs.Values.Any(a => a.AssignedRackId == ord.RackId);
+                        if (!anyCarEnRoute)
                         {
-                            candidate.AssignedRackId = targetRack.Id;
-                            if (targetRack.Occupied < _targetOrderQuantity)
-                            {
-                                candidate.MissionStatus = "Inbound_Carrying";
-                                candidate.TargetAction = "ADD";
-                                AddLog($"ĐIỀU PHỐI THEO LỆNH: {candidate.Id} nhận khay từ ngoài kho ➔ Mang tới [BỎ VÀO] {targetRack.Id} (Cần: {_targetOrderQuantity}, Hiện có: {targetRack.Occupied})");
-                                await SendMqttCommandAsync(candidate.Id, $"STORE_{targetRack.Id}");
-                            }
-                            else
-                            {
-                                candidate.MissionStatus = "Outbound_Retrieving";
-                                candidate.TargetAction = "REMOVE";
-                                AddLog($"ĐIỀU PHỐI THEO LỆNH: {candidate.Id} tới {targetRack.Id} [RÚT BỚT KHAY] (Cần: {_targetOrderQuantity}, Hiện có: {targetRack.Occupied})");
-                                await SendMqttCommandAsync(candidate.Id, $"RETRIEVE_{targetRack.Id}");
-                            }
-                            return;
+                            _orderQueue.RemoveAt(i);
+                            UpdateOrderQueueUi();
+                            AddLog($"🎉 LỆNH HOÀN THÀNH: {ord.RackId} đạt đúng {ord.TargetQuantity}/20 khay!");
                         }
                     }
-                    return; // Đang ưu tiên thực hiện lệnh mục tiêu
-                }
-            }
-
-            // =====================================================================
-            // CHIẾN LƯỢC 2: CÂN BẰNG TẢI TỰ ĐỘNG KHI KHÔNG CÓ LỆNH RIÊNG
-            // =====================================================================
-            foreach (var kvp in _agvs)
-            {
-                var car = kvp.Value;
-                if (car.MissionStatus != "Patrolling" || car.IsReturningHome) continue;
-
-                var myRacks = _rackCards.Where(r => car.ManagedRackIds.Contains(r.Id)).ToList();
-                if (!myRacks.Any()) continue;
-
-                // 1. ƯU TIÊN KỆ QUÁ TẢI (>= 16 khay) -> Lấy bớt khay ra
-                var criticalOverload = myRacks
-                    .Where(r => r.Occupied >= 16 && r.RestSecondsRemaining <= 0 && !_agvs.Values.Any(a => a.AssignedRackId == r.Id))
-                    .OrderByDescending(r => r.Occupied)
-                    .FirstOrDefault();
-
-                if (criticalOverload != null)
-                {
-                    car.AssignedRackId = criticalOverload.Id;
-                    car.MissionStatus = "Outbound_Retrieving";
-                    car.TargetAction = "REMOVE";
-                    AddLog($"AI QUÁ TẢI: {car.Id} di chuyển tới [LẤY BỚT KHAY] tại {criticalOverload.Id} ({criticalOverload.Occupied}/20)");
-                    await SendMqttCommandAsync(car.Id, $"RETRIEVE_{criticalOverload.Id}");
-                    continue;
                 }
 
-                // 2. ƯU TIÊN KỆ CẠN KHAY (<= 5 khay) -> Bỏ thêm khay vào
-                var criticalDeplete = myRacks
-                    .Where(r => r.Occupied <= 5 && r.RestSecondsRemaining <= 0 && !_agvs.Values.Any(a => a.AssignedRackId == r.Id))
-                    .OrderBy(r => r.Occupied)
-                    .FirstOrDefault();
-
-                if (criticalDeplete != null)
+                if (_orderQueue.Count == 0)
                 {
-                    car.AssignedRackId = criticalDeplete.Id;
-                    car.MissionStatus = "Inbound_Carrying";
-                    car.TargetAction = "ADD";
-                    AddLog($"AI CẠN KHAY: {car.Id} nhận khay ➔ Di chuyển tới [BỎ THÊM KHAY] {criticalDeplete.Id} ({criticalDeplete.Occupied}/20)");
-                    await SendMqttCommandAsync(car.Id, $"STORE_{criticalDeplete.Id}");
-                    continue;
-                }
-
-                // 3. TỰ ĐỘNG CÂN BẰNG TẢI TRONG PHÂN VÙNG (Nếu chênh lệch giữa các kệ >= 4 khay)
-                var maxRack = myRacks.Where(r => r.RestSecondsRemaining <= 0 && !_agvs.Values.Any(a => a.AssignedRackId == r.Id)).OrderByDescending(r => r.Occupied).FirstOrDefault();
-                var minRack = myRacks.Where(r => r.RestSecondsRemaining <= 0 && !_agvs.Values.Any(a => a.AssignedRackId == r.Id)).OrderBy(r => r.Occupied).FirstOrDefault();
-
-                if (maxRack != null && minRack != null && (maxRack.Occupied - minRack.Occupied) >= 4)
-                {
-                    if (maxRack.Occupied > 10)
-                    {
-                        car.AssignedRackId = maxRack.Id;
-                        car.MissionStatus = "Outbound_Retrieving";
-                        car.TargetAction = "REMOVE";
-                        AddLog($"CÂN BẰNG TẢI: {car.Id} tới lấy bớt khay ở {maxRack.Id} ({maxRack.Occupied}/20).");
-                        await SendMqttCommandAsync(car.Id, $"RETRIEVE_{maxRack.Id}");
-                        continue;
-                    }
-                    else if (minRack.Occupied < 10)
-                    {
-                        car.AssignedRackId = minRack.Id;
-                        car.MissionStatus = "Inbound_Carrying";
-                        car.TargetAction = "ADD";
-                        AddLog($"CÂN BẰNG TẢI: {car.Id} chở khay tới nạp cho {minRack.Id} ({minRack.Occupied}/20).");
-                        await SendMqttCommandAsync(car.Id, $"STORE_{minRack.Id}");
-                        continue;
-                    }
-                }
-            }
-        }
-
-        // =========================================================================
-        // 8. THAO TÁC SỬA KHAY HÀNG TRÊN MÀN HÌNH CẢM ỨNG
-        // =========================================================================
-        private void ToggleSlotState(string rackId, int slotIdx)
-        {
-            var group = _wmsGroups.FirstOrDefault(g => g.RackId == rackId);
-            if (group == null) return;
-
-            var slot = group.MiniSlots[slotIdx];
-            bool currentlyOcc = slot.Color.ToString().Contains("16A34A", StringComparison.OrdinalIgnoreCase);
-
-            slot.Color = currentlyOcc ? new SolidColorBrush(Color.FromRgb(241, 245, 249)) : new SolidColorBrush(Color.FromRgb(22, 163, 74));
-            int newOcc = group.MiniSlots.Count(s => s.Color.ToString().Contains("16A34A", StringComparison.OrdinalIgnoreCase));
-            group.CountText = $"{newOcc}/20 Khay";
-
-            RecalculateAiPrediction(rackId, newOcc);
-            AddLog($"WMS: {rackId} - Slot #{slotIdx + 1:00} -> {(currentlyOcc ? "Bỏ khay" : "Thêm khay")} (Tồn mới: {newOcc}/20)");
-        }
-
-        private void RackCard_MouseDown(object sender, MouseButtonEventArgs e)
-        {
-            if (sender is FrameworkElement el && el.Tag != null)
-            {
-                OpenModalForRack(el.Tag.ToString()!);
-            }
-        }
-
-        private void OpenModalForRack(string rackId)
-        {
-            var group = _wmsGroups.FirstOrDefault(g => g.RackId == rackId);
-            var card = _rackCards.FirstOrDefault(c => c.Id == rackId);
-            if (group == null || card == null) return;
-
-            _currentModalRackId = rackId;
-            TxtModalTitle.Text = $"CHI TIẾT: {card.Name} (20 KHAY)";
-            TxtModalDesc.Text = $"Số khay đang chứa: {card.Occupied}/20. Thời gian nghỉ: {card.RestStatus}. Bấm vào từng ô để thêm hoặc bỏ khay linh kiện:";
-
-            GridModalSlots.Children.Clear();
-            for (int i = 0; i < 20; i++)
-            {
-                int slotIdx = i;
-                bool isOcc = group.MiniSlots[i].Color.ToString().Contains("16A34A", StringComparison.OrdinalIgnoreCase);
-
-                var slotBtn = new Button
-                {
-                    Content = $"Slot #{i + 1:00}\n{(isOcc ? "CHỨA" : "TRỐNG")}",
-                    FontSize = 9.5,
-                    FontWeight = FontWeights.Bold,
-                    Margin = new Thickness(3),
-                    Background = isOcc ? new SolidColorBrush(Color.FromRgb(22, 163, 74)) : new SolidColorBrush(Color.FromRgb(241, 245, 249)),
-                    Foreground = isOcc ? Brushes.White : Brushes.DimGray,
-                    BorderBrush = Brushes.Black,
-                    BorderThickness = new Thickness(1.5)
-                };
-
-                slotBtn.Click += (s, args) =>
-                {
-                    ToggleSlotState(rackId, slotIdx);
-                    OpenModalForRack(rackId);
-                };
-
-                GridModalSlots.Children.Add(slotBtn);
-            }
-
-            ModalRackDetail.Visibility = Visibility.Visible;
-        }
-
-        private void CloseModal_Click(object sender, RoutedEventArgs e)
-        {
-            ModalRackDetail.Visibility = Visibility.Collapsed;
-        }
-
-        private void BtnToggleWmsSlot_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is not Button btn || btn.Tag == null) return;
-            string[] parts = btn.Tag.ToString()!.Split(':');
-            ToggleSlotState(parts[0], int.Parse(parts[1]));
-        }
-
-        // =========================================================================
-        // 9. ĐIỀU KHIỂN THỦ CÔNG: TỰ ĐỘNG PHANH DỪNG KHI GẶP XE KHÁC
-        // =========================================================================
-        private async void ExecuteManualMove(string action)
-        {
-            if (!_isManualMode || _isEStopped) return;
-            if (!_agvs.ContainsKey(_selectedAgvId)) return;
-
-            var car = _agvs[_selectedAgvId];
-            double targetX = car.X;
-            double targetY = car.Y;
-            string targetHeading = car.Heading;
-
-            switch (action)
-            {
-                case "UP": targetY = Math.Max(60, car.Y - 20); targetHeading = "UP"; break;
-                case "DOWN": targetY = Math.Min(460, car.Y + 20); targetHeading = "DOWN"; break;
-                case "LEFT": targetX = Math.Max(90, car.X - 20); targetHeading = "LEFT"; break;
-                case "RIGHT": targetX = Math.Min(690, car.X + 20); targetHeading = "RIGHT"; break;
-                case "STOP":
-                    AddLog($"DỪNG THỦ CÔNG XE {car.Id}!");
-                    await SendMqttCommandAsync(_selectedAgvId, "STOP");
+                    _isExecutingQueue = false;
+                    UpdateOrderQueueUi();
+                    AddLog("✅ ĐÃ HOÀN THÀNH TẤT CẢ LỆNH TRONG HÀNG ĐỢI!");
                     return;
+                }
+
+                foreach (var order in _orderQueue.ToList())
+                {
+                    var rack = _rackCards.FirstOrDefault(r => r.Id == order.RackId);
+                    if (rack == null || rack.Occupied == order.TargetQuantity) continue;
+
+                    bool isRackBeingHandled = _agvs.Values.Any(a => a.AssignedRackId == rack.Id);
+                    if (isRackBeingHandled) continue;
+
+                    string targetZone = int.Parse(rack.Id.Replace("RACK-", "")) <= 6 ? "Zone_Top" : "Zone_Bottom";
+                    bool isZoneDepotLocked = targetZone == "Zone_Top" ? isTopDepotLocked : isBottomDepotLocked;
+
+                    var availableCars = _agvs.Values
+                        .Where(a => a.Zone == targetZone && a.MissionStatus == "Patrolling" && a.ActiveWaypoints.Count == 0)
+                        .ToList();
+
+                    if (availableCars.Any())
+                    {
+                        Point depotInGate = targetZone == "Zone_Top" ? DEPOT_IN_TOP : DEPOT_IN_BOTTOM;
+                        var bestCar = availableCars
+                            .OrderBy(c => Math.Abs(c.X - depotInGate.X) + Math.Abs(c.Y - depotInGate.Y))
+                            .First();
+
+                        if (rack.Occupied < order.TargetQuantity && !isZoneDepotLocked)
+                        {
+                            bestCar.AssignedRackId = rack.Id;
+                            bestCar.TargetAction = "ADD";
+                            bestCar.CarryingPartName = "";
+                            bestCar.MissionStatus = "Going_To_Depot";
+                            bestCar.DestinationText = "Vào Kho Depot";
+                            bestCar.ActiveWaypoints = BuildPathToDepot(bestCar);
+
+                            if (targetZone == "Zone_Top") isTopDepotLocked = true;
+                            else isBottomDepotLocked = true;
+
+                            AddLog($"FIFO NẠP THÊM [{targetZone}]: {bestCar.Id} đi vào làn [VÀO KHO].");
+                            await SendMqttCommandAsync(bestCar.Id, "GOTO_DEPOT");
+                        }
+                        else if (rack.Occupied > order.TargetQuantity)
+                        {
+                            bestCar.AssignedRackId = rack.Id;
+                            bestCar.TargetAction = "REMOVE";
+                            bestCar.CarryingPartName = "";
+                            bestCar.MissionStatus = "Going_To_Pick_Rack";
+                            bestCar.DestinationText = $"Rút hàng {rack.Id}";
+                            bestCar.ActiveWaypoints = BuildClockwisePath(bestCar, rack.StopPointOnTrack);
+
+                            AddLog($"FIFO HẠ BỚT [{targetZone}]: {bestCar.Id} đi tới {rack.Id} rút 1 khay.");
+                            await SendMqttCommandAsync(bestCar.Id, "GOTO_RACK_PICK");
+                        }
+                    }
+                }
+            }
+        }
+
+        private void RenderLoop(object? sender, EventArgs e)
+        {
+            var now = DateTime.Now;
+            double dt = (now - _lastTick).TotalSeconds;
+            _lastTick = now;
+            if (dt <= 0 || dt > 0.1) dt = 0.016;
+
+            var keys = _agvs.Keys.ToList();
+
+            foreach (var id in keys)
+            {
+                var car = _agvs[id];
+                if ((_isManualMode && id == _selectedAgvId) || _isEStopped) continue;
+
+                // TIÊU HAO PIN KHI DI CHUYỂN HOẶC NẠP PIN KHI Ở TRẠM SẠC
+                if (car.MissionStatus == "Charging")
+                {
+                    car.CurrentSpeed = 0;
+                    car.IsCharging = true;
+                    car.BatteryLevel = Math.Min(100.0, car.BatteryLevel + 6.0 * dt);
+                    if (car.BatteryLevel >= 100.0)
+                    {
+                        car.BatteryLevel = 100.0;
+                        car.IsCharging = false;
+                        AddLog($"🔋 [TRẠM SẠC] {car.Id} đã sạc đầy 100% ➔ Rời trạm sạc tiếp tục tuần tra.");
+                        ResumePatrolFromCharger(car);
+                    }
+                    continue;
+                }
+                else if (car.CurrentSpeed > 0 && !car.IsCharging)
+                {
+                    car.BatteryLevel = Math.Max(5.0, car.BatteryLevel - 0.25 * dt);
+                }
+
+                if (car.MissionStatus == "Loading_At_Depot" || 
+                    car.MissionStatus == "Dropping_At_Rack" ||
+                    car.MissionStatus == "Picking_At_Rack" ||
+                    car.MissionStatus == "Unloading_At_Depot")
+                {
+                    car.CurrentSpeed = 0;
+                    car.OperationTimer -= dt;
+                    if (car.OperationTimer <= 0)
+                    {
+                        OnOperationTimerFinished(car);
+                    }
+                    continue;
+                }
+
+                // CHỈ PHANH KHI CÓ VẬT CẢN THỰC SỰ NẰM PHÍA TRƯỚC HƯỚNG TIẾN
+                bool mustYield = CheckForwardObstacleBrake(car, keys, dt);
+                if (mustYield)
+                {
+                    car.CurrentSpeed = 0;
+                    continue;
+                }
+                else
+                {
+                    car.CurrentSpeed = BASE_SPEED;
+                }
+
+                if (car.ActiveWaypoints.Count > 0)
+                {
+                    Point targetNode = car.ActiveWaypoints[0];
+                    MoveCarLinear(car, targetNode, car.CurrentSpeed * dt);
+
+                    double dist = Math.Sqrt(Math.Pow(targetNode.X - car.X, 2) + Math.Pow(targetNode.Y - car.Y, 2));
+                    if (dist < 1.0)
+                    {
+                        car.X = targetNode.X;
+                        car.Y = targetNode.Y;
+                        car.ActiveWaypoints.RemoveAt(0);
+
+                        if (car.ActiveWaypoints.Count == 0)
+                        {
+                            OnReachedWaypointDestination(car);
+                        }
+                    }
+                    continue;
+                }
+
+                if (car.MissionStatus == "Patrolling")
+                {
+                    Point targetPatrol = car.PatrolNodes[car.CurrentPatrolIndex];
+                    MoveCarLinear(car, targetPatrol, car.CurrentSpeed * dt);
+
+                    double dist = Math.Sqrt(Math.Pow(targetPatrol.X - car.X, 2) + Math.Pow(targetPatrol.Y - car.Y, 2));
+                    if (dist < 1.0)
+                    {
+                        car.X = targetPatrol.X;
+                        car.Y = targetPatrol.Y;
+                        car.CurrentPatrolIndex = (car.CurrentPatrolIndex + 1) % car.PatrolNodes.Length;
+                    }
+                }
             }
 
-            car.Heading = targetHeading;
+            DrawHmiWorld();
+            UpdateAgvTelemetryUi();
+        }
 
-            bool blocked = false;
-            string blockerId = "";
-            foreach (var kvp in _agvs)
+        private void MoveCarLinear(AgvHmiEntity car, Point target, double step)
+        {
+            double dx = target.X - car.X;
+            double dy = target.Y - car.Y;
+
+            if (Math.Abs(dx) > 0.5)
             {
-                if (kvp.Key == car.Id) continue;
-                var other = kvp.Value;
+                double move = Math.Sign(dx) * Math.Min(step, Math.Abs(dx));
+                car.X += move;
+                car.Heading = dx > 0 ? "RIGHT" : "LEFT";
+            }
+            else if (Math.Abs(dy) > 0.5)
+            {
+                double move = Math.Sign(dy) * Math.Min(step, Math.Abs(dy));
+                car.Y += move;
+                car.Heading = dy > 0 ? "DOWN" : "UP";
+            }
+        }
 
-                double distToOther = Math.Sqrt(Math.Pow(targetX - other.X, 2) + Math.Pow(targetY - other.Y, 2));
-                if (distToOther < 42.0)
+        private void OnReachedWaypointDestination(AgvHmiEntity car)
+        {
+            if (car.MissionStatus == "Going_To_Depot")
+            {
+                car.CurrentSpeed = 0;
+                car.MissionStatus = "Loading_At_Depot";
+                car.OperationTimer = 1.6;
+                car.TotalOperationTimer = 1.6;
+                car.DestinationText = "Bốc hàng Depot";
+
+                var targetRack = _rackCards.FirstOrDefault(r => r.Id == car.AssignedRackId);
+                string partName = targetRack != null ? targetRack.PartName : "Linh kiện";
+                AddLog($"📦 [KHO NGOÀI] {car.Id} đang bốc khay [{partName}] tại làn vào kho...");
+                if (!string.IsNullOrEmpty(car.ActiveOrderId))
                 {
-                    blocked = true;
-                    blockerId = other.Id;
+                    UpdateLogisticsOrderStatus(car.ActiveOrderId, $"Đang bốc [{partName}] tại Cổng Vào...");
+                    AddLogisticsLog($"📦 [{car.ActiveOrderId}] {car.Id} đã đến Cổng Đầu Vào (Depot In), bắt đầu bốc khay [{partName}]...");
+                }
+            }
+            else if (car.MissionStatus == "Carrying_To_Rack")
+            {
+                var targetRack = _rackCards.FirstOrDefault(r => r.Id == car.AssignedRackId);
+                if (targetRack != null)
+                {
+                    car.X = targetRack.StopPointOnTrack.X;
+                    car.Y = targetRack.StopPointOnTrack.Y;
+                    car.CurrentSpeed = 0;
+                    car.MissionStatus = "Dropping_At_Rack";
+                    car.OperationTimer = 1.6;
+                    car.TotalOperationTimer = 1.6;
+                    car.DestinationText = targetRack.Id;
+                    targetRack.RestStatus = $"⏳ Đang nạp [{car.CarryingPartName}]...";
+                    targetRack.RestStatusColor = Brushes.MediumVioletRed;
+                    AddLog($"🛑 [KỆ HÀNG] {car.Id} dừng tại {targetRack.Id}: Đang nạp khay...");
+                    if (!string.IsNullOrEmpty(car.ActiveOrderId))
+                    {
+                        UpdateLogisticsOrderStatus(car.ActiveOrderId, $"Đang nạp vào kệ {targetRack.Id}...");
+                        AddLogisticsLog($"📍 [{car.ActiveOrderId}] {car.Id} đã tới kệ {targetRack.Id}, bắt đầu hạ nạp khay [{car.CarryingPartName}]...");
+                    }
+                }
+            }
+            else if (car.MissionStatus == "Going_To_Pick_Rack")
+            {
+                var targetRack = _rackCards.FirstOrDefault(r => r.Id == car.AssignedRackId);
+                if (targetRack != null)
+                {
+                    car.X = targetRack.StopPointOnTrack.X;
+                    car.Y = targetRack.StopPointOnTrack.Y;
+                    car.CurrentSpeed = 0;
+                    car.MissionStatus = "Picking_At_Rack";
+                    car.OperationTimer = 1.6;
+                    car.TotalOperationTimer = 1.6;
+                    car.DestinationText = targetRack.Id;
+                    targetRack.RestStatus = $"⏳ Đang rút bớt khay [{targetRack.PartName}]...";
+                    targetRack.RestStatusColor = Brushes.DarkOrange;
+                    AddLog($"🛑 [KỆ HÀNG] {car.Id} dừng tại {targetRack.Id}: Đang rút bớt 1 khay...");
+                    if (!string.IsNullOrEmpty(car.ActiveOrderId))
+                    {
+                        UpdateLogisticsOrderStatus(car.ActiveOrderId, $"Đang rút khay từ {targetRack.Id}...");
+                        AddLogisticsLog($"📍 [{car.ActiveOrderId}] {car.Id} đã tới kệ {targetRack.Id}, bắt đầu nâng rút khay [{targetRack.PartName}]...");
+                    }
+                }
+            }
+            else if (car.MissionStatus == "Returning_Cargo_To_Depot")
+            {
+                car.CurrentSpeed = 0;
+                car.MissionStatus = "Unloading_At_Depot";
+                car.OperationTimer = 1.6;
+                car.TotalOperationTimer = 1.6;
+                car.DestinationText = "Dỡ trả Depot";
+                AddLog($"📦 [KHO NGOÀI] {car.Id} đang dỡ khay [{car.CarryingPartName}] trả lại kho...");
+                if (!string.IsNullOrEmpty(car.ActiveOrderId))
+                {
+                    UpdateLogisticsOrderStatus(car.ActiveOrderId, $"Đang dỡ trả hàng tại Cổng Ra...");
+                    AddLogisticsLog($"🚚 [{car.ActiveOrderId}] {car.Id} đã về tới Cổng Đầu Ra (Depot Out), đang hạ trả khay [{car.CarryingPartName}]...");
+                }
+            }
+            else if (car.MissionStatus == "Going_To_Charger")
+            {
+                car.CurrentSpeed = 0;
+                car.MissionStatus = "Charging";
+                car.IsCharging = true;
+                car.DestinationText = "Trạm sạc ⚡";
+                AddLog($"⚡ [TRẠM SẠC] {car.Id} đã vào dock sạc tự động!");
+            }
+            else if (car.MissionStatus == "Exiting_Depot")
+            {
+                car.MissionStatus = "Patrolling";
+                car.DestinationText = "Tuần tra";
+                if (car.Zone == "Zone_Top" || car.Zone == "Zone_Bottom")
+                {
+                    var loop = car.PatrolNodes.ToList();
+                    car.CurrentPatrolIndex = GetForwardNodeIndex(new Point(car.X, car.Y), loop);
+                    Point nextTarget = car.PatrolNodes[car.CurrentPatrolIndex];
+                    double dx = nextTarget.X - car.X;
+                    double dy = nextTarget.Y - car.Y;
+                    car.Heading = Math.Abs(dx) >= Math.Abs(dy) ? (dx > 0 ? "RIGHT" : "LEFT") : (dy > 0 ? "DOWN" : "UP");
+                }
+            }
+        }
+
+        private void OnOperationTimerFinished(AgvHmiEntity car)
+        {
+            if (car.MissionStatus == "Loading_At_Depot")
+            {
+                var targetRack = _rackCards.FirstOrDefault(r => r.Id == car.AssignedRackId);
+                if (targetRack != null)
+                {
+                    car.CarryingPartName = targetRack.PartName;
+                    car.MissionStatus = "Carrying_To_Rack";
+                    car.DestinationText = targetRack.Id;
+                    car.ActiveWaypoints = BuildPathFromDepotToRack(car, targetRack.StopPointOnTrack);
+                    AddLog($"🚚 {car.Id} bốc xong ➔ Đi ra qua làn [RA KHO] đến {targetRack.Id}...");
+                    if (!string.IsNullOrEmpty(car.ActiveOrderId))
+                    {
+                        UpdateLogisticsOrderStatus(car.ActiveOrderId, $"Đang chở hàng đến {targetRack.Id}...");
+                        AddLogisticsLog($"🚀 [{car.ActiveOrderId}] {car.Id} bốc xong kiện hàng, bắt đầu di chuyển trên tuyến đường đến kệ {targetRack.Id}...");
+                    }
+                }
+            }
+            else if (car.MissionStatus == "Dropping_At_Rack")
+            {
+                var targetRack = _rackCards.FirstOrDefault(r => r.Id == car.AssignedRackId);
+                if (targetRack != null)
+                {
+                    var wmsGroup = _wmsGroups.FirstOrDefault(g => g.RackId == targetRack.Id);
+                    if (targetRack.Occupied < 20 && wmsGroup != null)
+                    {
+                        var emptySlot = wmsGroup.MiniSlots.FirstOrDefault(s => !s.Color.ToString().Contains("16A34A", StringComparison.OrdinalIgnoreCase));
+                        if (emptySlot != null) emptySlot.Color = new SolidColorBrush(Color.FromRgb(22, 163, 74));
+                        int newOcc = targetRack.Occupied + 1;
+                        wmsGroup.CountText = $"{newOcc}/20 Khay";
+                        RecalculateAiPrediction(targetRack.Id, newOcc);
+                        AddLog($"✅ NẠP XONG: {car.Id} nạp khay vào {targetRack.Id} (Tồn mới: {newOcc}/20).");
+                    }
+                    targetRack.LastServicedTime = DateTime.Now;
+                    targetRack.RestSecondsRemaining = targetRack.TargetRestSeconds;
+                }
+
+                if (!string.IsNullOrEmpty(car.ActiveOrderId))
+                {
+                    UpdateLogisticsOrderStatus(car.ActiveOrderId, "✅ Hoàn tất nhập kho");
+                    AddLogisticsLog($"🎉 [{car.ActiveOrderId}] HOÀN TẤT NHẬN HÀNG: {car.Id} đã nạp thành công linh kiện [{targetRack?.PartName ?? "Khay"}] vào {targetRack?.Id}. Tuyến đường kết thúc.");
+                    car.ActiveOrderId = string.Empty;
+                    car.ActiveOrderType = string.Empty;
+                    car.PlannedFullRoute.Clear();
+                }
+
+                car.DestinationText = "Tuần tra";
+                ResumePatrolClockwise(car);
+                AddLog($"🔄 {car.Id} cất hàng xong ➔ Tiếp tục tuần tra xuôi chiều kim đồng hồ.");
+            }
+            else if (car.MissionStatus == "Picking_At_Rack")
+            {
+                var targetRack = _rackCards.FirstOrDefault(r => r.Id == car.AssignedRackId);
+                if (targetRack != null)
+                {
+                    var wmsGroup = _wmsGroups.FirstOrDefault(g => g.RackId == targetRack.Id);
+                    if (targetRack.Occupied > 0 && wmsGroup != null)
+                    {
+                        var occSlot = wmsGroup.MiniSlots.LastOrDefault(s => s.Color.ToString().Contains("16A34A", StringComparison.OrdinalIgnoreCase));
+                        if (occSlot != null) occSlot.Color = new SolidColorBrush(Color.FromRgb(241, 245, 249));
+                        int newOcc = targetRack.Occupied - 1;
+                        wmsGroup.CountText = $"{newOcc}/20 Khay";
+                        RecalculateAiPrediction(targetRack.Id, newOcc);
+                        car.CarryingPartName = targetRack.PartName;
+                        AddLog($"📦 RÚT XONG: {car.Id} rút 1 khay từ {targetRack.Id} ➔ Về Kho Ngoài qua làn [VÀO KHO].");
+                    }
+                    targetRack.LastServicedTime = DateTime.Now;
+                    targetRack.RestSecondsRemaining = targetRack.TargetRestSeconds;
+                }
+
+                car.MissionStatus = "Returning_Cargo_To_Depot";
+                car.DestinationText = "Kho Depot";
+                car.ActiveWaypoints = BuildPathToDepot(car);
+
+                if (!string.IsNullOrEmpty(car.ActiveOrderId))
+                {
+                    UpdateLogisticsOrderStatus(car.ActiveOrderId, "Đang mang hàng về Cổng Ra...");
+                    AddLogisticsLog($"🚀 [{car.ActiveOrderId}] {car.Id} đã rút xong khay [{car.CarryingPartName}], đang di chuyển về Cổng Đầu Ra (Depot Out)...");
+                }
+            }
+            else if (car.MissionStatus == "Unloading_At_Depot")
+            {
+                if (!string.IsNullOrEmpty(car.ActiveOrderId))
+                {
+                    UpdateLogisticsOrderStatus(car.ActiveOrderId, "✅ Hoàn tất xuất kho");
+                    AddLogisticsLog($"🎉 [{car.ActiveOrderId}] HOÀN TẤT TRẢ HÀNG: {car.Id} đã trả khay [{car.CarryingPartName}] tại Cổng Đầu Ra thành công. Tuyến đường kết thúc.");
+                    car.ActiveOrderId = string.Empty;
+                    car.ActiveOrderType = string.Empty;
+                    car.PlannedFullRoute.Clear();
+                }
+
+                car.DestinationText = "Tuần tra";
+                AddLog($"✅ HOÀN TẤT: {car.Id} đã trả khay về Kho Ngoài ➔ Ra kho theo chiều quy định.");
+                ResumePatrolClockwise(car);
+            }
+        }
+
+        // =========================================================================
+        // THUẬT TOÁN PHANH TIỀN PHƯƠNG & GIÁM SÁT VẬT CẢN / KẸT XE
+        // =========================================================================
+        private bool CheckForwardObstacleBrake(AgvHmiEntity car, List<string> keys, double dt)
+        {
+            string? blockingCarId = null;
+
+            foreach (var otherId in keys)
+            {
+                if (otherId == car.Id) continue;
+                var other = _agvs[otherId];
+
+                // Nếu 2 xe đang ở 2 cổng Depot khác nhau -> Cho phép chạy song song
+                if (Math.Abs(car.X - 40) < 5 && Math.Abs(other.X - 40) < 5 && Math.Abs(car.Y - other.Y) > 50) continue;
+
+                double dx = other.X - car.X;
+                double dy = other.Y - car.Y;
+
+                // QUY TẮC BẮT BUỘC: CHỈ PHANH KHI XE KIA Ở ĐÚNG PHÍA TRƯỚC MẶT THEO HƯỚNG XE TIẾN
+                bool isObstacleDirectlyAhead = false;
+                switch (car.Heading)
+                {
+                    case "RIGHT":
+                        // Xe kia phải nằm cùng ray ngang (|dy| <= 16) và ở PHÍA TRƯỚC bên phải (0 < dx <= 55)
+                        if (dx > 0 && dx <= 55.0 && Math.Abs(dy) <= 16.0) isObstacleDirectlyAhead = true;
+                        break;
+                    case "LEFT":
+                        // Xe kia phải nằm cùng ray ngang (|dy| <= 16) và ở PHÍA TRƯỚC bên trái (dx < 0 và |dx| <= 55)
+                        if (dx < 0 && dx >= -55.0 && Math.Abs(dy) <= 16.0) isObstacleDirectlyAhead = true;
+                        break;
+                    case "DOWN":
+                        // Xe kia phải nằm cùng ray dọc (|dx| <= 16) và ở PHÍA TRƯỚC bên dưới (0 < dy <= 55)
+                        if (dy > 0 && dy <= 55.0 && Math.Abs(dx) <= 16.0) isObstacleDirectlyAhead = true;
+                        break;
+                    case "UP":
+                        // Xe kia phải nằm cùng ray dọc (|dx| <= 16) và ở PHÍA TRƯỚC bên trên (dy < 0 và |dy| <= 55)
+                        if (dy < 0 && dy >= -55.0 && Math.Abs(dx) <= 16.0) isObstacleDirectlyAhead = true;
+                        break;
+                }
+
+                if (isObstacleDirectlyAhead)
+                {
+                    blockingCarId = otherId;
+                    break;
+                }
+
+                // Kiểm soát điểm nhập làn từ Kho Ngoài (X=40 muốn vào X=130):
+                bool isCarExitingDepot = (car.X < 125 && (Math.Abs(car.Y - 60) < 10 || Math.Abs(car.Y - 360) < 10));
+                bool isOtherPassingJunction = (Math.Abs(other.X - 130) < 18 && (car.Y - other.Y) > 0 && (car.Y - other.Y) <= 55.0 && other.Heading == "UP");
+                if (isCarExitingDepot && isOtherPassingJunction)
+                {
+                    blockingCarId = otherId;
                     break;
                 }
             }
 
-            if (blocked)
+            if (blockingCarId != null)
             {
-                AddLog($"⚠️ [CHỐNG VA CHẠM] Không thể di chuyển {car.Id}: {blockerId} đang chắn phía trước!");
-                await SendMqttCommandAsync(_selectedAgvId, "STOP");
-                return;
-            }
-
-            car.X = targetX;
-            car.Y = targetY;
-            await SendMqttCommandAsync(_selectedAgvId, action);
-        }
-
-        private void Window_KeyDown(object sender, KeyEventArgs e)
-        {
-            if (!_isManualMode || _isEStopped) return;
-
-            string action = "";
-            switch (e.Key)
-            {
-                case Key.Up: case Key.W: action = "UP"; break;
-                case Key.Down: case Key.S: action = "DOWN"; break;
-                case Key.Left: case Key.A: action = "LEFT"; break;
-                case Key.Right: case Key.D: action = "RIGHT"; break;
-                case Key.Space: action = "STOP"; break;
-            }
-
-            if (!string.IsNullOrEmpty(action))
-            {
-                e.Handled = true;
-                ExecuteManualMove(action);
-            }
-        }
-
-        private void BtnManualMove_Click(object sender, RoutedEventArgs e)
-        {
-            if (!_isManualMode || _isEStopped) return;
-            string act = (sender as Button)?.Tag?.ToString() ?? "";
-            if (!string.IsNullOrEmpty(act))
-            {
-                ExecuteManualMove(act);
-            }
-            this.Focus();
-        }
-
-        private async void BtnEStop_Click(object sender, RoutedEventArgs e)
-        {
-            if (!_isEStopped)
-            {
-                _isEStopped = true;
-                _isManualMode = true;
-                foreach (var kvp in _agvs) kvp.Value.CurrentSpeed = 0;
-
-                TxtCurrentMode.Text = "E-STOPPED (ĐANG DỪNG)";
-                TxtCurrentMode.Foreground = Brushes.Red;
-                BtnEStop.Content = "KHÔI PHỤC VẬN HÀNH";
-                BtnEStop.Background = Brushes.ForestGreen;
-                BtnEStop.BorderBrush = Brushes.DarkGreen;
-                AddLog("⚠️ ĐÃ KÍCH HOẠT DỪNG KHẨN CẤP TOÀN HỆ THỐNG!");
-
-                await SendMqttCommandAsync("ALL", "STOP");
+                car.BlockedByAgvId = blockingCarId;
+                car.BlockedDuration += dt;
+                if (car.BlockedDuration >= 5.0 && ((int)(car.BlockedDuration * 10) % 30 == 0))
+                {
+                    AddLog($"⚠️ [KẸT ĐƯỜNG] {car.Id} đang bị {blockingCarId} chặn đường {Math.Round(car.BlockedDuration, 1)}s!");
+                }
+                return true;
             }
             else
             {
-                RecoverFromEStop();
+                car.BlockedByAgvId = null;
+                car.BlockedDuration = 0;
+                return false;
             }
         }
 
-        private async void RecoverFromEStop()
+        private void SwitchSubTab(string tab)
         {
-            _isEStopped = false;
-            _isManualMode = false;
-            foreach (var kvp in _agvs) kvp.Value.CurrentSpeed = BASE_SPEED;
-
-            TxtCurrentMode.Text = "CHẾ ĐỘ: TỰ ĐỘNG";
-            TxtCurrentMode.Foreground = Brushes.Green;
-            BtnToggleMode.Content = "LÁI THỦ CÔNG";
-            BtnEStop.Content = "DỪNG KHẨN CẤP";
-            BtnEStop.Background = new SolidColorBrush(Color.FromRgb(220, 38, 38));
-            BtnEStop.BorderBrush = new SolidColorBrush(Color.FromRgb(185, 28, 28));
-            AddLog("✅ HỆ THỐNG ĐÃ KHÔI PHỤC HOẠT ĐỘNG BÌNH THƯỜNG!");
-
-            await SendMqttCommandAsync("ALL", "RESUME");
+            if (tab == "RACKS")
+            {
+                PanelRacksView.Visibility = Visibility.Visible;
+                PanelAgvsView.Visibility = Visibility.Collapsed;
+                BtnSubTabRacks.Background = new SolidColorBrush(Color.FromRgb(37, 99, 235));
+                BtnSubTabRacks.Foreground = Brushes.White;
+                BtnSubTabRacks.FontWeight = FontWeights.ExtraBold;
+                BtnSubTabAgvs.Background = new SolidColorBrush(Color.FromRgb(241, 245, 249));
+                BtnSubTabAgvs.Foreground = new SolidColorBrush(Color.FromRgb(71, 85, 105));
+                BtnSubTabAgvs.FontWeight = FontWeights.Bold;
+                TxtSubTabStatus.Text = "KỆ WMS ONLINE";
+            }
+            else
+            {
+                PanelRacksView.Visibility = Visibility.Collapsed;
+                PanelAgvsView.Visibility = Visibility.Visible;
+                BtnSubTabAgvs.Background = new SolidColorBrush(Color.FromRgb(37, 99, 235));
+                BtnSubTabAgvs.Foreground = Brushes.White;
+                BtnSubTabAgvs.FontWeight = FontWeights.ExtraBold;
+                BtnSubTabRacks.Background = new SolidColorBrush(Color.FromRgb(241, 245, 249));
+                BtnSubTabRacks.Foreground = new SolidColorBrush(Color.FromRgb(71, 85, 105));
+                BtnSubTabRacks.FontWeight = FontWeights.Bold;
+                TxtSubTabStatus.Text = "FLEET TELEMETRY 5 AGV";
+            }
         }
 
-        private void BtnSelectAgv_Click(object sender, RoutedEventArgs e)
+        public void AgvCard_MouseDown(object sender, MouseButtonEventArgs e)
         {
-            if (sender is Button b)
+            if (sender is FrameworkElement el && el.Tag != null)
             {
-                _selectedAgvId = b.Content.ToString()!;
-                AddLog($"Đã chọn xe {_selectedAgvId}");
+                string agvId = el.Tag.ToString()!;
+                _selectedAgvId = agvId;
+                AddLog($"[HMI] Đang chọn giám sát điều khiển {agvId}.");
 
                 BtnAgv1.Background = BtnAgv2.Background = BtnAgv3.Background = BtnAgv4.Background = BtnAgv5.Background = Brushes.White;
                 BtnAgv1.Foreground = BtnAgv2.Foreground = BtnAgv3.Foreground = BtnAgv4.Foreground = BtnAgv5.Foreground = Brushes.Black;
-                b.Background = Brushes.Black;
-                b.Foreground = Brushes.White;
 
+                Button? targetBtn = _selectedAgvId switch
+                {
+                    "AGV-01" => BtnAgv1,
+                    "AGV-02" => BtnAgv2,
+                    "AGV-03" => BtnAgv3,
+                    "AGV-04" => BtnAgv4,
+                    "AGV-05" => BtnAgv5,
+                    _ => null
+                };
+                if (targetBtn != null)
+                {
+                    targetBtn.Background = Brushes.Black;
+                    targetBtn.Foreground = Brushes.White;
+                }
                 this.Focus();
             }
         }
 
-        private void BtnExportCsv_Click(object sender, RoutedEventArgs e)
+        private void UpdateAgvTelemetryUi()
         {
-            try
+            foreach (var car in _agvs.Values)
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                var model = _agvTelemetryCards.FirstOrDefault(m => m.Id == car.Id);
+                if (model == null)
                 {
-                    FileName = _csvFilePath,
-                    UseShellExecute = true
-                });
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"File lưu tại:\n{_csvFilePath}\nLỗi mở file: {ex.Message}", "Dataset Info", MessageBoxButton.OK, MessageBoxImage.Information);
+                    model = new AgvTelemetryModel { Id = car.Id, Zone = car.Zone };
+                    _agvTelemetryCards.Add(model);
+                }
+
+                model.Battery = Math.Round(car.BatteryLevel, 1);
+                string batIcon = car.IsCharging ? "⚡" : (car.BatteryLevel > 50 ? "🔋" : (car.BatteryLevel > 20 ? "🪫" : "⚠️"));
+                model.BatteryText = $"{batIcon} {Math.Round(car.BatteryLevel)}%";
+                model.BatteryColor = car.BatteryLevel > 50 ? Brushes.ForestGreen :
+                                    (car.BatteryLevel > 20 ? Brushes.DarkOrange : Brushes.Crimson);
+
+                if (!string.IsNullOrEmpty(car.BlockedByAgvId))
+                {
+                    model.Status = $"⚠️ DỪNG CHỜ {car.BlockedByAgvId}";
+                    model.StatusColor = Brushes.Crimson;
+                    model.CardBorderBrush = Brushes.Red;
+                    model.BlockedAlert = $"Bị cản {Math.Round(car.BlockedDuration, 1)}s";
+                }
+                else if (car.IsCharging)
+                {
+                    model.Status = "⚡ ĐANG SẠC PIN NHANH";
+                    model.StatusColor = Brushes.Goldenrod;
+                    model.CardBorderBrush = Brushes.Gold;
+                    model.BlockedAlert = "";
+                }
+                else if (car.OperationTimer > 0)
+                {
+                    double progress = Math.Clamp(1.0 - (car.OperationTimer / Math.Max(0.1, car.TotalOperationTimer)), 0.0, 1.0);
+                    model.Status = $"⏳ BỐC/DỠ ({(int)(progress * 100)}%)";
+                    model.StatusColor = Brushes.MediumOrchid;
+                    model.CardBorderBrush = Brushes.MediumOrchid;
+                    model.BlockedAlert = "";
+                }
+                else if (car.MissionStatus == "Carrying_To_Rack")
+                {
+                    model.Status = $"🚚 GIAO ĐẾN {car.AssignedRackId}";
+                    model.StatusColor = Brushes.DodgerBlue;
+                    model.CardBorderBrush = Brushes.LightSkyBlue;
+                    model.BlockedAlert = "";
+                }
+                else if (car.MissionStatus == "Going_To_Depot")
+                {
+                    model.Status = "📦 ĐI VÀO KHO NGOÀI";
+                    model.StatusColor = Brushes.Teal;
+                    model.CardBorderBrush = Brushes.CadetBlue;
+                    model.BlockedAlert = "";
+                }
+                else if (car.MissionStatus == "Going_To_Pick_Rack")
+                {
+                    model.Status = $"📦 ĐI LẤY KHAY {car.AssignedRackId}";
+                    model.StatusColor = Brushes.OrangeRed;
+                    model.CardBorderBrush = Brushes.Orange;
+                    model.BlockedAlert = "";
+                }
+                else if (car.MissionStatus == "Returning_Cargo_To_Depot")
+                {
+                    model.Status = "📦 TRẢ KHAY VỀ DEPOT";
+                    model.StatusColor = Brushes.SeaGreen;
+                    model.CardBorderBrush = Brushes.MediumSeaGreen;
+                    model.BlockedAlert = "";
+                }
+                else if (car.MissionStatus == "Going_To_Charger")
+                {
+                    model.Status = "⚡ ĐANG VỀ TRẠM SẠC";
+                    model.StatusColor = Brushes.Goldenrod;
+                    model.CardBorderBrush = Brushes.Gold;
+                    model.BlockedAlert = "";
+                }
+                else
+                {
+                    model.Status = "🔄 ĐANG TUẦN TRA XUÔI";
+                    model.StatusColor = Brushes.ForestGreen;
+                    model.CardBorderBrush = Brushes.LightSlateGray;
+                    model.BlockedAlert = "";
+                }
+
+                model.DestinationText = string.IsNullOrEmpty(car.DestinationText) ? "🎯 Tuần tra" : $"🎯 {car.DestinationText}";
+                model.Cargo = string.IsNullOrEmpty(car.CarryingPartName) ? "Hàng: [Trống]" : $"📦 1x {car.CarryingPartName}";
             }
         }
 
-        private void SwitchTab_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is not Button btn) return;
-            string tab = btn.Tag?.ToString() ?? "scada";
-
-            TabBtnScada.Background = TabBtnAi.Background = TabBtnWms.Background = TabBtnSecurity.Background = Brushes.White;
-            TabBtnScada.Foreground = TabBtnAi.Foreground = TabBtnWms.Foreground = TabBtnSecurity.Foreground = new SolidColorBrush(Color.FromRgb(71, 85, 105));
-            TabBtnScada.BorderBrush = TabBtnAi.BorderBrush = TabBtnWms.BorderBrush = TabBtnSecurity.BorderBrush = Brushes.Transparent;
-            TabBtnScada.Margin = TabBtnAi.Margin = TabBtnWms.Margin = TabBtnSecurity.Margin = new Thickness(0, 0, 4, 0);
-
-            btn.Background = new SolidColorBrush(Color.FromRgb(241, 245, 249));
-            btn.Foreground = Brushes.Black;
-            btn.BorderBrush = Brushes.Black;
-            btn.Margin = new Thickness(0, 0, 4, -2);
-
-            ViewScada.Visibility = tab == "scada" ? Visibility.Visible : Visibility.Collapsed;
-            ViewAi.Visibility = tab == "ai" ? Visibility.Visible : Visibility.Collapsed;
-            ViewWms.Visibility = tab == "wms" ? Visibility.Visible : Visibility.Collapsed;
-            ViewSecurity.Visibility = tab == "security" ? Visibility.Visible : Visibility.Collapsed;
-
-            if (tab == "security")
-            {
-                UpdateChartByFilter();
-            }
-        }
-
-        // =========================================================================
-        // 10. KHỞI TẠO TUYẾN ĐƯỜNG & PHÂN CÔNG PHẠM VI KỆ
-        // =========================================================================
         private void InitFleetRoutes()
         {
-            var r123 = new Point[] { new(90, 60), new(690, 60), new(690, 160), new(90, 160), new(90, 60) };
-            var r101112 = new Point[] { new(90, 360), new(690, 360), new(690, 460), new(90, 460), new(90, 360) };
-            var r25811 = new Point[] { new(290, 60), new(490, 60), new(490, 460), new(290, 460), new(290, 60) };
+            var topNodes = new Point[] 
+            { 
+                new(130, 60), new(310, 60), new(490, 60), new(670, 60), 
+                new(670, 160), new(490, 160), new(310, 160), new(130, 160) 
+            };
 
-            RegisterAgv("AGV-01", "Rack 1-2-3", new List<string> { "RACK-01", "RACK-02", "RACK-03", "RACK-04", "RACK-06" }, r123, 0.0, Brushes.Gold);
-            RegisterAgv("AGV-02", "Rack 1-2-3", new List<string> { "RACK-01", "RACK-02", "RACK-03", "RACK-04", "RACK-06" }, r123, 0.5, Brushes.Goldenrod);
+            var bottomNodes = new Point[] 
+            { 
+                new(130, 360), new(310, 360), new(490, 360), new(670, 360), 
+                new(670, 460), new(490, 460), new(310, 460), new(130, 460) 
+            };
 
-            RegisterAgv("AGV-04", "Rack 10-11-12", new List<string> { "RACK-10", "RACK-11", "RACK-12", "RACK-07", "RACK-09" }, r101112, 0.0, Brushes.DeepSkyBlue);
-            RegisterAgv("AGV-05", "Rack 10-11-12", new List<string> { "RACK-10", "RACK-11", "RACK-12", "RACK-07", "RACK-09" }, r101112, 0.5, Brushes.DarkCyan);
+            var centerNodes = new Point[] 
+            { 
+                new(130, 260), new(310, 260), new(490, 260), new(670, 260),
+                new(490, 260), new(310, 260) 
+            };
 
-            RegisterAgv("AGV-03", "Rack 2-5-8-11", new List<string> { "RACK-02", "RACK-05", "RACK-08", "RACK-11" }, r25811, 0.25, Brushes.MediumOrchid);
+            RegisterAgv("AGV-01", "Zone_Top", topNodes, 0, Brushes.Gold);       // Node 0: (130, 60)
+            RegisterAgv("AGV-02", "Zone_Top", topNodes, 4, Brushes.Goldenrod);  // Node 4: (670, 160)
+
+            RegisterAgv("AGV-04", "Zone_Bottom", bottomNodes, 0, Brushes.DeepSkyBlue); // Node 0: (130, 360)
+            RegisterAgv("AGV-05", "Zone_Bottom", bottomNodes, 4, Brushes.DarkCyan);    // Node 4: (670, 460)
+
+            RegisterAgv("AGV-03", "Zone_Center", centerNodes, 1, Brushes.MediumOrchid);
         }
 
-        private void RegisterAgv(string id, string zone, List<string> managedRacks, Point[] route, double startRatio, Brush color)
+        private void RegisterAgv(string id, string zone, Point[] patrolNodes, int startIndex, Brush color)
         {
-            var segs = new double[route.Length - 1];
-            double total = 0;
-            for (int i = 0; i < route.Length - 1; i++)
+            double initialBattery = id switch
             {
-                segs[i] = Math.Sqrt(Math.Pow(route[i + 1].X - route[i].X, 2) + Math.Pow(route[i + 1].Y - route[i].Y, 2));
-                total += segs[i];
-            }
+                "AGV-01" => 92.0,
+                "AGV-02" => 84.0,
+                "AGV-03" => 76.0,
+                "AGV-04" => 88.0,
+                "AGV-05" => 68.0,
+                _ => 90.0
+            };
 
             _agvs[id] = new AgvHmiEntity
             {
                 Id = id,
                 Zone = zone,
-                ManagedRackIds = managedRacks,
-                Route = route,
-                SegLengths = segs,
-                TotalLength = total,
-                Distance = total * startRatio,
-                Color = color
+                PatrolNodes = patrolNodes,
+                CurrentPatrolIndex = (startIndex + 1) % patrolNodes.Length,
+                X = patrolNodes[startIndex].X,
+                Y = patrolNodes[startIndex].Y,
+                Color = color,
+                BatteryLevel = initialBattery,
+                DestinationText = "Tuần tra"
             };
+
+            int nextIdx = (startIndex + 1) % patrolNodes.Length;
+            double dx = patrolNodes[nextIdx].X - patrolNodes[startIndex].X;
+            double dy = patrolNodes[nextIdx].Y - patrolNodes[startIndex].Y;
+            _agvs[id].Heading = Math.Abs(dx) >= Math.Abs(dy) ? (dx > 0 ? "RIGHT" : "LEFT") : (dy > 0 ? "DOWN" : "UP");
+
+            _agvTelemetryCards.Add(new AgvTelemetryModel { Id = id, Zone = zone, Battery = initialBattery });
         }
 
         private void InitWarehouseData()
@@ -1547,19 +2065,23 @@ namespace AgvHmiApp
             };
 
             Point[] trackStopPoints = {
-                new(190, 60),   // RACK-01: dừng tại ray Y=60
-                new(290, 110),  // RACK-02: dừng tại ray X=290
-                new(590, 60),   // RACK-03: dừng tại ray Y=60
-                new(190, 160),  // RACK-04: dừng tại ray Y=160
-                new(290, 210),  // RACK-05: dừng tại ray X=290
-                new(590, 160),  // RACK-06: dừng tại ray Y=160
-                new(190, 360),  // RACK-07: dừng tại ray Y=360
-                new(290, 310),  // RACK-08: dừng tại ray X=290
-                new(590, 360),  // RACK-09: dừng tại ray Y=360
-                new(190, 460),  // RACK-10: dừng tại ray Y=460
-                new(290, 410),  // RACK-11: dừng tại ray X=290
-                new(590, 460)   // RACK-12: dừng tại ray Y=460
+                new(310, 60),   // Rack 1
+                new(490, 60),   // Rack 2
+                new(670, 60),   // Rack 3
+                new(310, 160),  // Rack 4
+                new(490, 160),  // Rack 5
+                new(670, 160),  // Rack 6
+                new(310, 360),  // Rack 7
+                new(490, 360),  // Rack 8
+                new(670, 360),  // Rack 9
+                new(310, 460),  // Rack 10
+                new(490, 460),  // Rack 11
+                new(670, 460)   // Rack 12
             };
+
+            _rackCards.Clear();
+            _aiMatrixRows.Clear();
+            _wmsGroups.Clear();
 
             int count = 0;
             for (int r = 0; r < 4; r++)
@@ -1607,235 +2129,10 @@ namespace AgvHmiApp
             }
         }
 
-        // =========================================================================
-        // 11. DỪNG ĐÚNG 1 LẦN TRƯỚC MẶT KỆ ĐỂ TỰ ĐỘNG TĂNG/GIẢM KHAY
-        // =========================================================================
-        private void RenderLoop(object? sender, EventArgs e)
-        {
-            var now = DateTime.Now;
-            double dt = (now - _lastTick).TotalSeconds;
-            _lastTick = now;
-            if (dt <= 0 || dt > 0.1) dt = 0.016;
-
-            var keys = _agvs.Keys.ToList();
-
-            foreach (var id in keys)
-            {
-                var car = _agvs[id];
-
-                if ((_isManualMode && id == _selectedAgvId) || _isEStopped) continue;
-
-                if (car.IsReturningHome)
-                {
-                    if (car.ReturnWaypoints.Count > 1)
-                    {
-                        Point targetNode = car.ReturnWaypoints[1];
-                        double dx = targetNode.X - car.X;
-                        double dy = targetNode.Y - car.Y;
-                        double distToNode = Math.Sqrt(dx * dx + dy * dy);
-                        double step = BASE_SPEED * dt;
-
-                        bool blocked = CheckObstacleAhead(car, keys);
-                        if (blocked) { car.CurrentSpeed = 0; continue; }
-
-                        car.CurrentSpeed = BASE_SPEED;
-                        if (distToNode <= step)
-                        {
-                            car.X = targetNode.X;
-                            car.Y = targetNode.Y;
-                            car.ReturnWaypoints.RemoveAt(0);
-
-                            double distToLoop = DistanceToRoute(car.Route, new Point(car.X, car.Y));
-                            if (distToLoop <= 2.0)
-                            {
-                                car.IsReturningHome = false;
-                                car.MissionStatus = "Patrolling";
-                                car.ReturnWaypoints.Clear();
-                                car.Distance = ProjectPositionToRouteDistance(car, new Point(car.X, car.Y));
-                                var nextHead = CalculatePoint(car, car.Distance + 2.0);
-                                car.Heading = nextHead.Heading;
-                                AddLog($"✅ {car.Id} đã chạm vào vòng đi -> Tiếp tục tuần tra và chạy tiếp luôn!");
-                                continue;
-                            }
-                        }
-                        else
-                        {
-                            car.X += (dx / distToNode) * step;
-                            car.Y += (dy / distToNode) * step;
-                            car.Heading = Math.Abs(dx) >= Math.Abs(dy) ? (dx > 0 ? "RIGHT" : "LEFT") : (dy > 0 ? "DOWN" : "UP");
-                        }
-                        continue;
-                    }
-                    else
-                    {
-                        car.IsReturningHome = false;
-                        car.MissionStatus = "Patrolling";
-                        car.Distance = ProjectPositionToRouteDistance(car, new Point(car.X, car.Y));
-                        var nextP = CalculatePoint(car, car.Distance + 2.0);
-                        car.Heading = nextP.Heading;
-                    }
-                }
-
-                // XỬ LÝ NHIỆM VỤ TIẾP CẬN KỆ: DỪNG TRƯỚC MẶT KỆ ĐỂ TĂNG/GIẢM KHAY
-                if (!string.IsNullOrEmpty(car.AssignedRackId))
-                {
-                    var targetRack = _rackCards.FirstOrDefault(r => r.Id == car.AssignedRackId);
-                    if (targetRack != null)
-                    {
-                        double distToStopPoint = Math.Sqrt(Math.Pow(car.X - targetRack.StopPointOnTrack.X, 2) + Math.Pow(car.Y - targetRack.StopPointOnTrack.Y, 2));
-
-                        if (distToStopPoint <= 14.0 && car.MissionStatus != "Processing_At_Rack")
-                        {
-                            car.X = targetRack.StopPointOnTrack.X;
-                            car.Y = targetRack.StopPointOnTrack.Y;
-                            car.CurrentSpeed = 0;
-                            car.MissionStatus = "Processing_At_Rack";
-                            car.OperationTimer = 2.5;
-
-                            string actDesc = car.TargetAction == "ADD" ? "bỏ thêm khay (+1 Khay)" : "lấy bớt khay (-1 Khay)";
-                            targetRack.RestStatus = $"⏳ Đang {actDesc}...";
-                            targetRack.RestStatusColor = Brushes.MediumVioletRed;
-                            AddLog($"🛑 [DỪNG TRƯỚC MẶT KỆ] {car.Id} dừng tại {targetRack.Id}: Đang thực hiện {actDesc}...");
-                        }
-
-                        if (car.MissionStatus == "Processing_At_Rack")
-                        {
-                            car.CurrentSpeed = 0;
-                            car.OperationTimer -= dt;
-
-                            if (car.OperationTimer <= 0)
-                            {
-                                var wmsGroup = _wmsGroups.FirstOrDefault(g => g.RackId == targetRack.Id);
-                                if (car.TargetAction == "ADD")
-                                {
-                                    if (targetRack.Occupied < 20 && wmsGroup != null)
-                                    {
-                                        var emptySlot = wmsGroup.MiniSlots.FirstOrDefault(s => !s.Color.ToString().Contains("16A34A", StringComparison.OrdinalIgnoreCase));
-                                        if (emptySlot != null) emptySlot.Color = new SolidColorBrush(Color.FromRgb(22, 163, 74));
-                                        int newOcc = targetRack.Occupied + 1;
-                                        wmsGroup.CountText = $"{newOcc}/20 Khay";
-                                        RecalculateAiPrediction(targetRack.Id, newOcc);
-                                        AddLog($"✅ ĐÃ BỎ KHAY: {car.Id} bỏ khay vào {targetRack.Id} thành công (Tồn mới: {newOcc}/20) ➔ Tiếp tục tuần tra.");
-                                    }
-                                }
-                                else if (car.TargetAction == "REMOVE")
-                                {
-                                    if (targetRack.Occupied > 0 && wmsGroup != null)
-                                    {
-                                        var occSlot = wmsGroup.MiniSlots.LastOrDefault(s => s.Color.ToString().Contains("16A34A", StringComparison.OrdinalIgnoreCase));
-                                        if (occSlot != null) occSlot.Color = new SolidColorBrush(Color.FromRgb(241, 245, 249));
-                                        int newOcc = targetRack.Occupied - 1;
-                                        wmsGroup.CountText = $"{newOcc}/20 Khay";
-                                        RecalculateAiPrediction(targetRack.Id, newOcc);
-                                        AddLog($"✅ ĐÃ LẤY KHAY: {car.Id} lấy khay từ {targetRack.Id} mang ra ngoài thành công (Tồn mới: {newOcc}/20) ➔ Tiếp tục tuần tra.");
-                                    }
-                                }
-
-                                targetRack.LastServicedTime = DateTime.Now;
-                                targetRack.RestSecondsRemaining = targetRack.TargetRestSeconds;
-
-                                car.AssignedRackId = "";
-                                car.TargetAction = "";
-                                car.MissionStatus = "Patrolling";
-                                car.CurrentSpeed = BASE_SPEED;
-                            }
-                            continue;
-                        }
-                    }
-                }
-
-                // DI CHUYỂN TUẦN TRA VÀ QUÉT CHƯỚNG NGẠI PHÍA TRƯỚC
-                bool needStop = CheckObstacleAhead(car, keys);
-
-                if (needStop)
-                {
-                    car.CurrentSpeed = 0;
-                }
-                else
-                {
-                    car.CurrentSpeed = BASE_SPEED;
-                    double nextDist = car.Distance + BASE_SPEED * dt;
-                    var nextPos = CalculatePoint(car, nextDist);
-
-                    car.Distance = nextDist;
-                    car.X = nextPos.X;
-                    car.Y = nextPos.Y;
-                    car.Heading = nextPos.Heading;
-                }
-            }
-
-            DrawHmiWorld();
-        }
-
-        private bool CheckObstacleAhead(AgvHmiEntity car, List<string> keys)
-        {
-            foreach (var otherId in keys)
-            {
-                if (otherId == car.Id) continue;
-                var other = _agvs[otherId];
-
-                if (car.Zone == other.Zone && !car.IsReturningHome && !other.IsReturningHome && !(_isManualMode && other.Id == _selectedAgvId))
-                {
-                    double relDist = (other.Distance - car.Distance + car.TotalLength) % car.TotalLength;
-                    if (relDist > 0 && relDist < 60.0)
-                    {
-                        return true;
-                    }
-                    continue;
-                }
-
-                double dx = other.X - car.X;
-                double dy = other.Y - car.Y;
-
-                switch (car.Heading)
-                {
-                    case "DOWN":
-                        if (dy > 0 && dy < 48.0 && Math.Abs(dx) < 20.0) return true;
-                        break;
-                    case "UP":
-                        if (dy < 0 && dy > -48.0 && Math.Abs(dx) < 20.0) return true;
-                        break;
-                    case "RIGHT":
-                        if (dx > 0 && dx < 48.0 && Math.Abs(dy) < 20.0) return true;
-                        break;
-                    case "LEFT":
-                        if (dx < 0 && dx > -48.0 && Math.Abs(dy) < 20.0) return true;
-                        break;
-                }
-            }
-
-            return false;
-        }
-
-        private (double X, double Y, string Heading) CalculatePoint(AgvHmiEntity car, double distTraveled)
-        {
-            double d = distTraveled % car.TotalLength;
-            if (d < 0) d += car.TotalLength;
-            double accum = 0;
-
-            for (int i = 0; i < car.SegLengths.Length; i++)
-            {
-                if (accum + car.SegLengths[i] >= d)
-                {
-                    double ratio = (d - accum) / car.SegLengths[i];
-                    double curX = car.Route[i].X + (car.Route[i + 1].X - car.Route[i].X) * ratio;
-                    double curY = car.Route[i].Y + (car.Route[i + 1].Y - car.Route[i].Y) * ratio;
-                    double dx = car.Route[i + 1].X - car.Route[i].X;
-                    double dy = car.Route[i + 1].Y - car.Route[i].Y;
-
-                    string h = Math.Abs(dx) >= Math.Abs(dy) ? (dx > 0 ? "RIGHT" : "LEFT") : (dy > 0 ? "DOWN" : "UP");
-                    return (curX, curY, h);
-                }
-                accum += car.SegLengths[i];
-            }
-            return (car.Route[0].X, car.Route[0].Y, "RIGHT");
-        }
-
         private void DrawHmiWorld()
         {
             HmiCanvas.Children.Clear();
 
-            // 1. Line ray màu trắng
             foreach (var y in TRACK_ROWS)
             {
                 var line = new Line { X1 = TRACK_COLS[0], Y1 = y, X2 = TRACK_COLS[^1], Y2 = y, Stroke = Brushes.White, StrokeThickness = 5 };
@@ -1847,7 +2144,22 @@ namespace AgvHmiApp
                 HmiCanvas.Children.Add(line);
             }
 
-            // 2. Nút giao ray màu trắng
+            var spurOutTop = new Line { X1 = 40, Y1 = 60, X2 = 130, Y2 = 60, Stroke = Brushes.LightSkyBlue, StrokeThickness = 4, StrokeDashArray = new DoubleCollection { 3, 2 } };
+            var spurInTop = new Line { X1 = 40, Y1 = 160, X2 = 130, Y2 = 160, Stroke = Brushes.LightGreen, StrokeThickness = 4, StrokeDashArray = new DoubleCollection { 3, 2 } };
+
+            var spurOutBottom = new Line { X1 = 40, Y1 = 360, X2 = 130, Y2 = 360, Stroke = Brushes.LightSkyBlue, StrokeThickness = 4, StrokeDashArray = new DoubleCollection { 3, 2 } };
+            var spurInBottom = new Line { X1 = 40, Y1 = 460, X2 = 130, Y2 = 460, Stroke = Brushes.LightGreen, StrokeThickness = 4, StrokeDashArray = new DoubleCollection { 3, 2 } };
+
+            HmiCanvas.Children.Add(spurOutTop);
+            HmiCanvas.Children.Add(spurInTop);
+            HmiCanvas.Children.Add(spurOutBottom);
+            HmiCanvas.Children.Add(spurInBottom);
+
+            var depotInnerTop = new Line { X1 = 40, Y1 = 160, X2 = 40, Y2 = 60, Stroke = Brushes.DeepSkyBlue, StrokeThickness = 3, StrokeDashArray = new DoubleCollection { 2, 2 } };
+            var depotInnerBottom = new Line { X1 = 40, Y1 = 460, X2 = 40, Y2 = 360, Stroke = Brushes.DeepSkyBlue, StrokeThickness = 3, StrokeDashArray = new DoubleCollection { 2, 2 } };
+            HmiCanvas.Children.Add(depotInnerTop);
+            HmiCanvas.Children.Add(depotInnerBottom);
+
             foreach (var x in TRACK_COLS)
             {
                 foreach (var y in TRACK_ROWS)
@@ -1859,14 +2171,67 @@ namespace AgvHmiApp
                 }
             }
 
-            // 3. Phân vùng ray
-            DrawZoneBorder(new Point(80, 50), 620, 120, Color.FromArgb(70, 234, 179, 8));
-            DrawZoneBorder(new Point(80, 350), 620, 120, Color.FromArgb(70, 6, 182, 212));
-            DrawZoneBorder(new Point(280, 50), 220, 420, Color.FromArgb(100, 168, 85, 247));
+            var depotBorder = new Rectangle
+            {
+                Width = 65, Height = 420,
+                Fill = new SolidColorBrush(Color.FromRgb(15, 23, 42)),
+                Stroke = new SolidColorBrush(Color.FromRgb(56, 189, 248)),
+                StrokeThickness = 2.5,
+                RadiusX = 6, RadiusY = 6
+            };
+            Canvas.SetLeft(depotBorder, 10);
+            Canvas.SetTop(depotBorder, 50);
+            HmiCanvas.Children.Add(depotBorder);
 
-            // 4. Vẽ 12 Kệ hàng Andon 3 màu
+            var txtDepotIcon = new TextBlock
+            {
+                Text = "🏭 KHO NGOÀI\n(DEPOT)\n\n[LÀN RA T]\n  ▲\n[LÀN VÀO T]\n\n\n[LÀN RA D]\n  ▲\n[LÀN VÀO D]",
+                FontSize = 8.5, FontWeight = FontWeights.ExtraBold,
+                Foreground = new SolidColorBrush(Color.FromRgb(56, 189, 248)),
+                TextAlignment = TextAlignment.Center, Width = 63
+            };
+            Canvas.SetLeft(txtDepotIcon, 11);
+            Canvas.SetTop(txtDepotIcon, 160);
+            HmiCanvas.Children.Add(txtDepotIcon);
+
+            // VẼ 2 TRẠM SẠC ĐIỆN DOCKING
+            void DrawChargingDock(Point pt, string dockName)
+            {
+                var dockBox = new Rectangle
+                {
+                    Width = 48, Height = 22,
+                    Fill = new SolidColorBrush(Color.FromArgb(230, 20, 30, 45)),
+                    Stroke = new SolidColorBrush(Color.FromRgb(250, 204, 21)),
+                    StrokeThickness = 1.5,
+                    RadiusX = 4, RadiusY = 4,
+                    IsHitTestVisible = false
+                };
+                Canvas.SetLeft(dockBox, pt.X - 24);
+                Canvas.SetTop(dockBox, pt.Y - 11);
+                HmiCanvas.Children.Add(dockBox);
+
+                var txtDock = new TextBlock
+                {
+                    Text = $"⚡ {dockName}",
+                    FontSize = 8.0, FontWeight = FontWeights.ExtraBold,
+                    Foreground = new SolidColorBrush(Color.FromRgb(250, 204, 21)),
+                    TextAlignment = TextAlignment.Center, Width = 48,
+                    IsHitTestVisible = false
+                };
+                Canvas.SetLeft(txtDock, pt.X - 24);
+                Canvas.SetTop(txtDock, pt.Y - 5);
+                HmiCanvas.Children.Add(txtDock);
+            }
+
+            DrawChargingDock(CHARGER_TOP, "SẠC 1");
+            DrawChargingDock(CHARGER_BOTTOM, "SẠC 2");
+
+            DrawZoneBorder(new Point(120, 50), 570, 120, Color.FromArgb(70, 234, 179, 8));
+            DrawZoneBorder(new Point(120, 350), 570, 120, Color.FromArgb(70, 6, 182, 212));
+            DrawZoneBorder(new Point(120, 245), 570, 30, Color.FromArgb(100, 168, 85, 247));
+
             int count = 0;
-            int[] colCenters = { 190, 390, 590 };
+            int[] colCenters = { 220, 400, 580 };
             int[] rowCenters = { 110, 210, 310, 410 };
 
             for (int r = 0; r < 4; r++)
@@ -1931,13 +2296,88 @@ namespace AgvHmiApp
                 }
             }
 
-            // 5. Vẽ 5 xe AGV
+            // VẼ TOÀN BỘ TUYẾN ĐƯỜNG ĐÃ QUY HOẠCH TRƯỚC (PRE-PLANNED FULL ROUTE) & ĐƯỜNG HIỆN TẠI
             foreach (var kvp in _agvs)
             {
                 var car = kvp.Value;
                 bool isSel = (car.Id == _selectedAgvId);
 
-                if (isSel)
+                // 1. Tuyến đường đầy đủ được vẽ trước (Pre-planned trajectory)
+                if (car.PlannedFullRoute.Count > 1)
+                {
+                    Point pPrev = car.PlannedFullRoute[0];
+                    for (int i = 1; i < car.PlannedFullRoute.Count; i++)
+                    {
+                        Point pCur = car.PlannedFullRoute[i];
+                        var fullRouteLine = new Line
+                        {
+                            X1 = pPrev.X, Y1 = pPrev.Y,
+                            X2 = pCur.X, Y2 = pCur.Y,
+                            Stroke = new SolidColorBrush(Color.FromArgb(140, 245, 158, 11)), // Màu vàng hổ phách nổi bật
+                            StrokeThickness = 3.5,
+                            StrokeDashArray = new DoubleCollection { 4, 3 },
+                            IsHitTestVisible = false
+                        };
+                        HmiCanvas.Children.Add(fullRouteLine);
+                        pPrev = pCur;
+                    }
+                }
+
+                // 2. Các điểm chốt Waypoint còn lại đang tiến đến
+                if (car.ActiveWaypoints.Count > 0)
+                {
+                    Point prev = new Point(car.X, car.Y);
+                    foreach (var wp in car.ActiveWaypoints)
+                    {
+                        var routeLine = new Line
+                        {
+                            X1 = prev.X, Y1 = prev.Y,
+                            X2 = wp.X, Y2 = wp.Y,
+                            Stroke = isSel ? Brushes.DeepSkyBlue : new SolidColorBrush(Color.FromArgb(200, 56, 189, 248)),
+                            StrokeThickness = isSel ? 2.8 : 2.0,
+                            StrokeDashArray = new DoubleCollection { 3, 2 },
+                            IsHitTestVisible = false
+                        };
+                        HmiCanvas.Children.Add(routeLine);
+                        prev = wp;
+                    }
+
+                    var targetMarker = new Ellipse
+                    {
+                        Width = 16, Height = 16,
+                        Stroke = Brushes.Crimson, StrokeThickness = 2.5,
+                        Fill = new SolidColorBrush(Color.FromArgb(140, 239, 68, 68)),
+                        IsHitTestVisible = false
+                    };
+                    Canvas.SetLeft(targetMarker, prev.X - 8);
+                    Canvas.SetTop(targetMarker, prev.Y - 8);
+                    HmiCanvas.Children.Add(targetMarker);
+                }
+            }
+
+            // VẼ CHI TIẾT TỪNG XE AGV VÀ CÁC CHỈ SỐ TELEMETRY
+            foreach (var kvp in _agvs)
+            {
+                var car = kvp.Value;
+                bool isSel = (car.Id == _selectedAgvId);
+                bool hasCargo = !string.IsNullOrEmpty(car.CarryingPartName);
+                bool isBlocked = !string.IsNullOrEmpty(car.BlockedByAgvId);
+                bool isOperating = car.OperationTimer > 0;
+
+                // 1. Vòng hào quang khi chọn hoặc cảnh báo đỏ nhấp nháy khi bị chặn
+                if (isBlocked)
+                {
+                    var alertHalo = new Ellipse
+                    {
+                        Width = 38, Height = 38,
+                        Stroke = Brushes.Red, StrokeThickness = 2.5,
+                        StrokeDashArray = new DoubleCollection { 2, 2 }
+                    };
+                    Canvas.SetLeft(alertHalo, car.X - 19);
+                    Canvas.SetTop(alertHalo, car.Y - 19);
+                    HmiCanvas.Children.Add(alertHalo);
+                }
+                else if (isSel)
                 {
                     var halo = new Ellipse { Width = 36, Height = 36, Stroke = Brushes.DeepSkyBlue, StrokeThickness = 2.5 };
                     Canvas.SetLeft(halo, car.X - 18);
@@ -1945,20 +2385,134 @@ namespace AgvHmiApp
                     HmiCanvas.Children.Add(halo);
                 }
 
-                var agvBody = new Ellipse { Width = 26, Height = 26, Fill = car.Color, Stroke = Brushes.White, StrokeThickness = 2 };
+                // 2. Thân xe AGV
+                var agvBody = new Ellipse
+                {
+                    Width = 26, Height = 26,
+                    Fill = car.Color,
+                    Stroke = isBlocked ? Brushes.Red : (hasCargo ? Brushes.Gold : Brushes.White),
+                    StrokeThickness = isBlocked ? 3.0 : (hasCargo ? 3 : 2)
+                };
                 Canvas.SetLeft(agvBody, car.X - 13);
                 Canvas.SetTop(agvBody, car.Y - 13);
                 HmiCanvas.Children.Add(agvBody);
 
+                // Mũi tên hướng tiến
                 string arrow = car.Heading switch { "LEFT" => "◀", "DOWN" => "▼", "UP" => "▲", _ => "▶" };
                 var txtArrow = new TextBlock { Text = arrow, FontSize = 10, FontWeight = FontWeights.ExtraBold, Foreground = Brushes.Black, IsHitTestVisible = false };
                 Canvas.SetLeft(txtArrow, car.X - 4);
                 Canvas.SetTop(txtArrow, car.Y - 7);
                 HmiCanvas.Children.Add(txtArrow);
 
-                var txtId = new TextBlock { Text = $"{car.Id}\n[{car.MissionStatus}]", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brushes.White, IsHitTestVisible = false, TextAlignment = TextAlignment.Center };
-                Canvas.SetLeft(txtId, car.X - 35);
-                Canvas.SetTop(txtId, car.Y - 30);
+                // 3. Thanh Pin Mini (Battery Bar)
+                double batPct = Math.Clamp(car.BatteryLevel, 0.0, 100.0);
+                Brush batBrush = batPct > 50 ? new SolidColorBrush(Color.FromRgb(34, 197, 94)) :
+                                (batPct > 20 ? new SolidColorBrush(Color.FromRgb(234, 179, 8)) :
+                                               new SolidColorBrush(Color.FromRgb(239, 68, 68)));
+
+                var batBg = new Rectangle
+                {
+                    Width = 30, Height = 4,
+                    Fill = new SolidColorBrush(Color.FromArgb(180, 15, 23, 42)),
+                    Stroke = Brushes.White, StrokeThickness = 0.6,
+                    RadiusX = 1, RadiusY = 1
+                };
+                Canvas.SetLeft(batBg, car.X - 15);
+                Canvas.SetTop(batBg, car.Y + 16);
+                HmiCanvas.Children.Add(batBg);
+
+                var batFill = new Rectangle
+                {
+                    Width = Math.Max(1.0, 28 * (batPct / 100.0)), Height = 2.8,
+                    Fill = batBrush,
+                    RadiusX = 0.8, RadiusY = 0.8
+                };
+                Canvas.SetLeft(batFill, car.X - 14);
+                Canvas.SetTop(batFill, car.Y + 16.6);
+                HmiCanvas.Children.Add(batFill);
+
+                string batText = car.IsCharging ? $"⚡{Math.Round(batPct)}%" : $"{Math.Round(batPct)}%";
+                var txtBat = new TextBlock
+                {
+                    Text = batText,
+                    FontSize = 7.5, FontWeight = FontWeights.ExtraBold,
+                    Foreground = batBrush,
+                    TextAlignment = TextAlignment.Center, Width = 36
+                };
+                Canvas.SetLeft(txtBat, car.X - 18);
+                Canvas.SetTop(txtBat, car.Y + 21);
+                HmiCanvas.Children.Add(txtBat);
+
+                // 4. Thanh tiến độ bốc / dỡ hàng
+                if (isOperating)
+                {
+                    double progress = Math.Clamp(1.0 - (car.OperationTimer / Math.Max(0.1, car.TotalOperationTimer)), 0.0, 1.0);
+                    var opBg = new Rectangle
+                    {
+                        Width = 32, Height = 4,
+                        Fill = new SolidColorBrush(Color.FromArgb(180, 15, 23, 42)),
+                        Stroke = Brushes.MediumOrchid, StrokeThickness = 0.6
+                    };
+                    Canvas.SetLeft(opBg, car.X - 16);
+                    Canvas.SetTop(opBg, car.Y - 18);
+                    HmiCanvas.Children.Add(opBg);
+
+                    var opFill = new Rectangle
+                    {
+                        Width = Math.Max(1.0, 30 * progress), Height = 2.8,
+                        Fill = Brushes.MediumOrchid
+                    };
+                    Canvas.SetLeft(opFill, car.X - 15);
+                    Canvas.SetTop(opFill, car.Y - 17.4);
+                    HmiCanvas.Children.Add(opFill);
+                }
+
+                // 5. Nhãn trạng thái / đích đến / vật cản
+                string statusLabel;
+                Brush labelBrush = Brushes.White;
+
+                if (isBlocked)
+                {
+                    statusLabel = $"⚠️ Chờ {car.BlockedByAgvId}";
+                    labelBrush = new SolidColorBrush(Color.FromRgb(248, 113, 113));
+                }
+                else if (car.IsCharging)
+                {
+                    statusLabel = "⚡ Đang sạc";
+                    labelBrush = new SolidColorBrush(Color.FromRgb(250, 204, 21));
+                }
+                else if (isOperating)
+                {
+                    statusLabel = "⏳ Đang bốc/dỡ";
+                    labelBrush = new SolidColorBrush(Color.FromRgb(192, 132, 252));
+                }
+                else if (hasCargo)
+                {
+                    statusLabel = $"📦 Đến {car.AssignedRackId}";
+                    labelBrush = new SolidColorBrush(Color.FromRgb(253, 224, 71));
+                }
+                else if (car.ActiveWaypoints.Count > 0)
+                {
+                    statusLabel = $"➔ {car.DestinationText}";
+                    labelBrush = new SolidColorBrush(Color.FromRgb(56, 189, 248));
+                }
+                else
+                {
+                    statusLabel = car.MissionStatus;
+                }
+
+                string labelText = $"{car.Id}\n[{statusLabel}]";
+
+                var txtId = new TextBlock
+                {
+                    Text = labelText,
+                    FontSize = 8.5, FontWeight = FontWeights.Bold,
+                    Foreground = labelBrush,
+                    IsHitTestVisible = false,
+                    TextAlignment = TextAlignment.Center
+                };
+                Canvas.SetLeft(txtId, car.X - 45);
+                Canvas.SetTop(txtId, car.Y - 35);
                 HmiCanvas.Children.Add(txtId);
             }
         }
@@ -1977,10 +2531,552 @@ namespace AgvHmiApp
             HmiCanvas.Children.Add(r);
         }
 
-        private void AddLog(string msg)
+        public void RackCard_MouseDown(object sender, MouseButtonEventArgs e)
         {
-            LstLogs.Items.Insert(0, $"[{DateTime.Now:HH:mm:ss}] {msg}");
-            if (LstLogs.Items.Count > 25) LstLogs.Items.RemoveAt(LstLogs.Items.Count - 1);
+            if (sender is FrameworkElement el && el.Tag != null) OpenModalForRack(el.Tag.ToString()!);
+        }
+
+        private void OpenModalForRack(string rackId)
+        {
+            var group = _wmsGroups.FirstOrDefault(g => g.RackId == rackId);
+            var card = _rackCards.FirstOrDefault(c => c.Id == rackId);
+            if (group == null || card == null) return;
+
+            _currentModalRackId = rackId;
+            TxtModalTitle.Text = $"CHI TIẾT: {card.Name} (20 KHAY)";
+            TxtModalDesc.Text = $"Số khay đang chứa: {card.Occupied}/20. Bấm vào ô để điều chỉnh số lượng khay:";
+
+            GridModalSlots.Children.Clear();
+            for (int i = 0; i < 20; i++)
+            {
+                int slotIdx = i;
+                bool isOcc = group.MiniSlots[i].Color.ToString().Contains("16A34A", StringComparison.OrdinalIgnoreCase);
+
+                var slotBtn = new Button
+                {
+                    Content = $"Slot #{i + 1:00}\n{(isOcc ? "CHỨA" : "TRỐNG")}",
+                    FontSize = 9.5, FontWeight = FontWeights.Bold, Margin = new Thickness(3),
+                    Background = isOcc ? new SolidColorBrush(Color.FromRgb(22, 163, 74)) : new SolidColorBrush(Color.FromRgb(241, 245, 249)),
+                    Foreground = isOcc ? Brushes.White : Brushes.DimGray,
+                    BorderBrush = Brushes.Black, BorderThickness = new Thickness(1.5)
+                };
+
+                slotBtn.Click += (s, args) =>
+                {
+                    ToggleSlotState(rackId, slotIdx);
+                    OpenModalForRack(rackId);
+                };
+
+                GridModalSlots.Children.Add(slotBtn);
+            }
+
+            ModalRackDetail.Visibility = Visibility.Visible;
+        }
+
+        public void BtnWmsDirectClick(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button btn || btn.Tag == null) return;
+            string[] parts = btn.Tag.ToString()!.Split(':');
+            if (parts.Length == 2 && int.TryParse(parts[1], out int slotIdx))
+            {
+                ToggleSlotState(parts[0], slotIdx);
+            }
+        }
+
+        private void ToggleSlotState(string rackId, int slotIdx)
+        {
+            var group = _wmsGroups.FirstOrDefault(g => g.RackId == rackId);
+            if (group == null) return;
+
+            var slot = group.MiniSlots[slotIdx];
+            bool currentlyOcc = slot.Color.ToString().Contains("16A34A", StringComparison.OrdinalIgnoreCase);
+
+            slot.Color = currentlyOcc ? new SolidColorBrush(Color.FromRgb(241, 245, 249)) : new SolidColorBrush(Color.FromRgb(22, 163, 74));
+            int newOcc = group.MiniSlots.Count(s => s.Color.ToString().Contains("16A34A", StringComparison.OrdinalIgnoreCase));
+            group.CountText = $"{newOcc}/20 Khay";
+
+            RecalculateAiPrediction(rackId, newOcc);
+            AddLog($"WMS: {rackId} - Slot #{slotIdx + 1:00} -> {(currentlyOcc ? "Bỏ khay" : "Thêm khay")} (Tồn mới: {newOcc}/20)");
+        }
+
+        public void CloseModal_Click(object sender, RoutedEventArgs e)
+        {
+            ModalRackDetail.Visibility = Visibility.Collapsed;
+        }
+
+        public async void BtnEStop_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_isEStopped)
+            {
+                _isEStopped = true;
+                _isManualMode = true;
+                foreach (var kvp in _agvs) kvp.Value.CurrentSpeed = 0;
+
+                TxtCurrentMode.Text = "E-STOPPED (ĐANG DỪNG)";
+                TxtCurrentMode.Foreground = Brushes.Red;
+                BtnEStop.Content = "KHÔI PHỤC VẬN HÀNH";
+                BtnEStop.Background = Brushes.ForestGreen;
+                BtnEStop.BorderBrush = Brushes.DarkGreen;
+                AddLog("⚠️ ĐÃ KÍCH HOẠT DỪNG KHẨN CẤP TOÀN HỆ THỐNG!");
+
+                await SendMqttCommandAsync("ALL", "STOP");
+            }
+            else
+            {
+                RecoverFromEStop();
+            }
+        }
+
+        private async void RecoverFromEStop()
+        {
+            _isEStopped = false;
+            _isManualMode = false;
+            foreach (var kvp in _agvs) kvp.Value.CurrentSpeed = BASE_SPEED;
+
+            TxtCurrentMode.Text = "CHẾ ĐỘ: TỰ ĐỘNG";
+            TxtCurrentMode.Foreground = Brushes.Green;
+            BtnToggleMode.Content = "LÁI THỦ CÔNG";
+            BtnEStop.Content = "DỪNG KHẨN CẤP";
+            BtnEStop.Background = new SolidColorBrush(Color.FromRgb(220, 38, 38));
+            BtnEStop.BorderBrush = new SolidColorBrush(Color.FromRgb(185, 28, 28));
+            AddLog("✅ HỆ THỐNG ĐÃ KHÔI PHỤC HOẠT ĐỘNG BÌNH THƯỜNG!");
+
+            await SendMqttCommandAsync("ALL", "RESUME");
+        }
+
+        public void BtnSelectAgv_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button b)
+            {
+                _selectedAgvId = b.Content.ToString()!;
+                AddLog($"Đã chọn xe {_selectedAgvId}");
+
+                BtnAgv1.Background = BtnAgv2.Background = BtnAgv3.Background = BtnAgv4.Background = BtnAgv5.Background = Brushes.White;
+                BtnAgv1.Foreground = BtnAgv2.Foreground = BtnAgv3.Foreground = BtnAgv4.Foreground = BtnAgv5.Foreground = Brushes.Black;
+                b.Background = Brushes.Black;
+                b.Foreground = Brushes.White;
+
+                this.Focus();
+            }
+        }
+
+        public void BtnExportCsv_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = _csvFilePath, UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"File lưu tại:\n{_csvFilePath}\nLỗi: {ex.Message}", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+
+        public void SwitchTab_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button btn) return;
+            string tab = btn.Tag?.ToString() ?? "scada";
+
+            TabBtnScada.Background = TabBtnAi.Background = TabBtnWms.Background = TabBtnSecurity.Background = TabBtnLogistics.Background = Brushes.White;
+            TabBtnScada.Foreground = TabBtnAi.Foreground = TabBtnWms.Foreground = TabBtnSecurity.Foreground = TabBtnLogistics.Foreground = new SolidColorBrush(Color.FromRgb(71, 85, 105));
+            TabBtnScada.BorderBrush = TabBtnAi.BorderBrush = TabBtnWms.BorderBrush = TabBtnSecurity.BorderBrush = TabBtnLogistics.BorderBrush = Brushes.Transparent;
+            TabBtnScada.Margin = TabBtnAi.Margin = TabBtnWms.Margin = TabBtnSecurity.Margin = TabBtnLogistics.Margin = new Thickness(0, 0, 4, 0);
+
+            btn.Background = new SolidColorBrush(Color.FromRgb(241, 245, 249));
+            btn.Foreground = Brushes.Black;
+            btn.BorderBrush = Brushes.Black;
+            btn.Margin = new Thickness(0, 0, 4, -2);
+
+            ViewScada.Visibility = tab == "scada" ? Visibility.Visible : Visibility.Collapsed;
+            ViewAi.Visibility = tab == "ai" ? Visibility.Visible : Visibility.Collapsed;
+            ViewWms.Visibility = tab == "wms" ? Visibility.Visible : Visibility.Collapsed;
+            ViewSecurity.Visibility = tab == "security" ? Visibility.Visible : Visibility.Collapsed;
+            ViewLogistics.Visibility = tab == "logistics" ? Visibility.Visible : Visibility.Collapsed;
+
+            if (tab == "security") UpdateChartByFilter();
+        }
+
+        public void FilterSelectionChanged(object sender, SelectionChangedEventArgs e) { UpdateChartByFilter(); }
+        public void DatePicker_SelectedDateChanged(object? sender, SelectionChangedEventArgs e) { UpdateChartByFilter(); }
+        public void BtnSetToday_Click(object sender, RoutedEventArgs e)
+        {
+            DpFromDate.SelectedDate = DateTime.Today;
+            DpToDate.SelectedDate = DateTime.Today;
+            CboFilterHour.SelectedIndex = 0;
+            UpdateChartByFilter();
+        }
+        public void BtnReloadCsv_Click(object sender, RoutedEventArgs e)
+        {
+            Task.Run(LoadCsvToMemoryAsync);
+            AddLog("Đã nạp lại dữ liệu CSV.");
+        }
+
+        private void ChartCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            UpdateChartByFilter();
+        }
+
+        private void InitDatasetFile()
+        {
+            string currentDir = AppDomain.CurrentDomain.BaseDirectory;
+            DirectoryInfo? dirInfo = new DirectoryInfo(currentDir);
+            while (dirInfo != null && !File.Exists(System.IO.Path.Combine(dirInfo.FullName, "AgvHmiApp.csproj")))
+            {
+                dirInfo = dirInfo.Parent;
+            }
+            string projectRoot = dirInfo != null ? dirInfo.FullName : currentDir;
+            _csvFilePath = System.IO.Path.Combine(projectRoot, "RUNTIME_TRAINING_DATA.csv");
+
+            lock (_csvLock)
+            {
+                if (!File.Exists(_csvFilePath))
+                {
+                    var sb = new StringBuilder();
+                    sb.AppendLine("timestamp,rack_id,part_name,occupied,total_slots,occupancy_rate,lstm_prob,xgb_prob,max_prob,winner,risk_label");
+
+                    var startDate = new DateTime(2026, 9, 1, 8, 0, 0);
+                    var endDate = DateTime.Now;
+                    var rand = new Random(42);
+
+                    for (var dt = startDate; dt <= endDate; dt = dt.AddHours(6))
+                    {
+                        string timeStr = dt.ToString("yyyy-MM-dd HH:mm:ss");
+                        foreach (var rack in _rackCards)
+                        {
+                            int occ = rand.Next(3, 20);
+                            double rate = (occ * 100.0) / 20.0;
+                            double lstm = Math.Min(98.5, Math.Max(15.0, 30.0 + (occ % 7) * 9.5 + rand.NextDouble() * 8));
+                            double xgb = Math.Min(99.0, Math.Max(12.0, 28.0 + (occ % 6) * 10.2 + rand.NextDouble() * 7));
+                            double maxProb = Math.Max(lstm, xgb);
+                            string win = lstm >= xgb ? "LSTM" : "XGBoost";
+                            string risk = occ >= 16 ? "OVERLOAD_RISK" : (occ <= 5 ? "DEPLETION_RISK" : "SAFE");
+
+                            sb.AppendLine($"{timeStr},{rack.Id},{rack.PartName},{occ},20,{rate:F1}%,{lstm:F1}%,{xgb:F1}%,{maxProb:F1}%,{win},{risk}");
+                        }
+                    }
+
+                    File.WriteAllText(_csvFilePath, sb.ToString(), Encoding.UTF8);
+                }
+            }
+
+            Task.Run(LoadCsvToMemoryAsync);
+        }
+
+        private async Task LoadCsvToMemoryAsync()
+        {
+            if (!File.Exists(_csvFilePath)) return;
+
+            var list = new List<CsvRecordModel>();
+            try
+            {
+                string[] lines;
+                lock (_csvLock) { lines = File.ReadAllLines(_csvFilePath); }
+
+                for (int i = 1; i < lines.Length; i++)
+                {
+                    string line = lines[i];
+                    if (string.IsNullOrWhiteSpace(line)) continue;
+                    string[] cols = line.Split(',');
+                    if (cols.Length < 11) continue;
+
+                    DateTime dt;
+                    if (!DateTime.TryParseExact(cols[0], "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out dt))
+                    {
+                        if (!DateTime.TryParse(cols[0], out dt)) dt = DateTime.Now;
+                    }
+
+                    list.Add(new CsvRecordModel
+                    {
+                        Timestamp = cols[0],
+                        ParsedTime = dt,
+                        RackId = cols[1],
+                        PartName = cols[2],
+                        Occupied = int.TryParse(cols[3], out int occ) ? occ : 0,
+                        TotalSlots = 20,
+                        OccupancyRate = cols[5],
+                        LstmProb = cols[6],
+                        XgbProb = cols[7],
+                        MaxProb = cols[8],
+                        Winner = cols[9],
+                        RiskLabel = cols[10]
+                    });
+                }
+
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    _recordsCache.Clear();
+                    _recordsCache.AddRange(list);
+
+                    _displayRecords.Clear();
+                    foreach (var item in _recordsCache.TakeLast(300).Reverse())
+                    {
+                        _displayRecords.Add(item);
+                    }
+
+                    TxtRecordCount.Text = $"{_recordsCache.Count} Bản ghi";
+                    UpdateChartByFilter();
+                });
+            }
+            catch { }
+        }
+
+        private void UpdateChartByFilter()
+        {
+            if (!_isFilterInitialized) return;
+
+            string targetRack = CboFilterRack.SelectedItem?.ToString() ?? "RACK-01";
+            string hourFilter = (CboFilterHour.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Cả ngày (00h - 24h)";
+
+            DateTime fromDate = DpFromDate.SelectedDate?.Date ?? new DateTime(2026, 9, 1);
+            DateTime toDate = (DpToDate.SelectedDate?.Date ?? DateTime.Today).AddDays(1).AddTicks(-1);
+            DateTime now = DateTime.Now;
+
+            var query = _recordsCache.Where(r => r.RackId == targetRack && r.ParsedTime >= fromDate && r.ParsedTime <= toDate);
+
+            if (hourFilter.Contains("Ca Sáng")) query = query.Where(r => r.ParsedTime.Hour >= 6 && r.ParsedTime.Hour < 14);
+            else if (hourFilter.Contains("Ca Chiều")) query = query.Where(r => r.ParsedTime.Hour >= 14 && r.ParsedTime.Hour < 22);
+            else if (hourFilter.Contains("Ca Đêm")) query = query.Where(r => r.ParsedTime.Hour >= 22 || r.ParsedTime.Hour < 6);
+            else if (hourFilter.Contains("1 Giờ")) query = query.Where(r => r.ParsedTime >= now.AddHours(-1));
+            else if (hourFilter.Contains("4 Giờ")) query = query.Where(r => r.ParsedTime >= now.AddHours(-4));
+
+            var rackRecords = query.OrderBy(r => r.ParsedTime).ToList();
+
+            string fromStr = fromDate.ToString("dd/MM/yyyy");
+            string toStr = (DpToDate.SelectedDate ?? DateTime.Today).ToString("dd/MM/yyyy");
+            TxtSlotFilterSummary.Text = $"{targetRack} | {fromStr} ➔ {toStr}";
+            TxtChartTitle.Text = $"📈 BIỂU ĐỒ {targetRack}: THỰC TẾ vs DỰ ĐOÁN ENSEMBLE ({rackRecords.Count} Mốc)";
+
+            var actualPoints = new List<double>();
+            var ensemblePoints = new List<double>();
+            var timeLabels = new List<string>();
+
+            var displayList = rackRecords.TakeLast(30).ToList();
+            foreach (var r in displayList)
+            {
+                if (double.TryParse(r.OccupancyRate.Replace("%", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out double actVal))
+                    actualPoints.Add(actVal);
+                else
+                    actualPoints.Add(0);
+
+                if (double.TryParse(r.MaxProb.Replace("%", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out double ensVal))
+                    ensemblePoints.Add(ensVal);
+                else
+                    ensemblePoints.Add(0);
+
+                timeLabels.Add(r.ParsedTime.ToString("dd/MM HH:mm"));
+            }
+
+            DrawLargeDualLineChart(actualPoints, ensemblePoints, timeLabels);
+        }
+
+        private void DrawLargeDualLineChart(List<double> actualList, List<double> ensembleList, List<string> timeLabels)
+        {
+            ChartCanvas.Children.Clear();
+            if (actualList.Count < 2) return;
+
+            double canvasW = ChartCanvas.ActualWidth > 0 ? ChartCanvas.ActualWidth : 850;
+            double canvasH = ChartCanvas.ActualHeight > 0 ? ChartCanvas.ActualHeight : 250;
+            double leftMargin = 45.0;
+            double rightMargin = 20.0;
+            double bottomMargin = 30.0;
+            double topMargin = 20.0;
+
+            double plotW = canvasW - leftMargin - rightMargin;
+            double plotH = canvasH - topMargin - bottomMargin;
+
+            for (int p = 0; p <= 100; p += 20)
+            {
+                double y = topMargin + plotH - (p / 100.0 * plotH);
+
+                var gridLine = new Line
+                {
+                    X1 = leftMargin,
+                    Y1 = y,
+                    X2 = leftMargin + plotW,
+                    Y2 = y,
+                    Stroke = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)),
+                    StrokeThickness = 1,
+                    StrokeDashArray = new DoubleCollection { 2, 2 }
+                };
+                ChartCanvas.Children.Add(gridLine);
+
+                var txtY = new TextBlock
+                {
+                    Text = $"{p}%",
+                    FontSize = 9.5,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = new SolidColorBrush(Color.FromArgb(140, 255, 255, 255))
+                };
+                Canvas.SetLeft(txtY, 8);
+                Canvas.SetTop(txtY, y - 8);
+                ChartCanvas.Children.Add(txtY);
+            }
+
+            double stepX = plotW / (actualList.Count - 1);
+
+            var actualPoly = new Polyline
+            {
+                Stroke = new SolidColorBrush(Color.FromRgb(34, 197, 94)),
+                StrokeThickness = 3.0
+            };
+
+            var ensemblePoly = new Polyline
+            {
+                Stroke = new SolidColorBrush(Color.FromRgb(168, 85, 247)),
+                StrokeThickness = 3.0
+            };
+
+            for (int i = 0; i < actualList.Count; i++)
+            {
+                double x = leftMargin + i * stepX;
+                double yActual = topMargin + plotH - (Math.Clamp(actualList[i], 0, 100) / 100.0 * plotH);
+                double yEnsemble = topMargin + plotH - (Math.Clamp(ensembleList[i], 0, 100) / 100.0 * plotH);
+
+                actualPoly.Points.Add(new Point(x, yActual));
+                ensemblePoly.Points.Add(new Point(x, yEnsemble));
+
+                var dotAct = new Ellipse
+                {
+                    Width = 6, Height = 6,
+                    Fill = Brushes.LimeGreen,
+                    Stroke = Brushes.White,
+                    StrokeThickness = 1
+                };
+                Canvas.SetLeft(dotAct, x - 3);
+                Canvas.SetTop(dotAct, yActual - 3);
+                ChartCanvas.Children.Add(dotAct);
+
+                var dotEns = new Ellipse
+                {
+                    Width = 6, Height = 6,
+                    Fill = Brushes.MediumPurple,
+                    Stroke = Brushes.White,
+                    StrokeThickness = 1
+                };
+                Canvas.SetLeft(dotEns, x - 3);
+                Canvas.SetTop(dotEns, yEnsemble - 3);
+                ChartCanvas.Children.Add(dotEns);
+
+                if (i % Math.Max(1, actualList.Count / 6) == 0 && i < timeLabels.Count)
+                {
+                    var txtTime = new TextBlock
+                    {
+                        Text = timeLabels[i],
+                        FontSize = 9.0,
+                        FontWeight = FontWeights.SemiBold,
+                        Foreground = new SolidColorBrush(Color.FromArgb(160, 255, 255, 255))
+                    };
+                    Canvas.SetLeft(txtTime, Math.Max(leftMargin, x - 25));
+                    Canvas.SetTop(txtTime, canvasH - bottomMargin + 8);
+                    ChartCanvas.Children.Add(txtTime);
+                }
+            }
+
+            ChartCanvas.Children.Add(actualPoly);
+            ChartCanvas.Children.Add(ensemblePoly);
+        }
+
+        private void RecalculateAiPrediction(string rackId, int newOccupied)
+        {
+            var card = _rackCards.FirstOrDefault(c => c.Id == rackId);
+            var aiRow = _aiMatrixRows.FirstOrDefault(r => r.Id == rackId);
+            if (card == null || aiRow == null) return;
+
+            card.Occupied = newOccupied;
+            card.Name = $"Kệ {rackId.Replace("RACK-", "")}: {card.PartName} ({newOccupied}/20)";
+
+            double occRate = (newOccupied * 100.0) / 20.0;
+            double lstmProb, xgbProb;
+            string winner, riskLabel;
+
+            if (newOccupied >= 16)
+            {
+                xgbProb = Math.Min(99.4, 85.0 + (newOccupied - 16) * 3.6);
+                lstmProb = Math.Min(95.0, 78.0 + (newOccupied - 16) * 4.2);
+                winner = "XGBoost";
+                riskLabel = "OVERLOAD_RISK";
+                card.StatusText = $"🔴 QUÁ TẢI ({xgbProb:F1}%)";
+                card.StatusColor = Brushes.Crimson;
+                card.TargetRestSeconds = 6.0;
+                card.RestSecondsRemaining = 3.0;
+            }
+            else if (newOccupied <= 5)
+            {
+                lstmProb = Math.Min(98.8, 80.0 + (5 - newOccupied) * 3.7);
+                xgbProb = Math.Min(91.0, 74.0 + (5 - newOccupied) * 3.4);
+                winner = "LSTM";
+                riskLabel = "DEPLETION_RISK";
+                card.StatusText = $"🟡 CẠN KHAY ({lstmProb:F1}%)";
+                card.StatusColor = Brushes.Goldenrod;
+                card.TargetRestSeconds = 6.0;
+                card.RestSecondsRemaining = 3.0;
+            }
+            else
+            {
+                lstmProb = Math.Round(20.0 + (newOccupied % 5) * 2.5, 1);
+                xgbProb = Math.Round(18.0 + (newOccupied % 4) * 2.8, 1);
+                winner = lstmProb >= xgbProb ? "LSTM" : "XGBoost";
+                riskLabel = "SAFE";
+                card.StatusText = $"🟢 AN TOÀN ({Math.Max(lstmProb, xgbProb):F1}%)";
+                card.StatusColor = Brushes.ForestGreen;
+                card.TargetRestSeconds = 10.0;
+                card.RestSecondsRemaining = 4.0;
+            }
+
+            double maxProb = Math.Max(lstmProb, xgbProb);
+
+            aiRow.SlotDisplay = $"{newOccupied} / 20";
+            aiRow.OccupancyRate = $"{occRate:F0}%";
+            aiRow.LstmProb = $"{lstmProb:F1}%";
+            aiRow.XgbProb = $"{xgbProb:F1}%";
+            aiRow.MaxProb = $"{maxProb:F1}%";
+            aiRow.Winner = winner;
+            aiRow.StatusText = newOccupied >= 16 ? "QUÁ TẢI (RỦI RO)" : (newOccupied <= 5 ? "CẠN KHAY (CẢNH BÁO)" : "AN TOÀN");
+
+            TxtAiOverload.Text = $"{_rackCards.Count(r => r.Occupied >= 16)} Kệ";
+            TxtAiDeplete.Text = $"{_rackCards.Count(r => r.Occupied <= 5)} Kệ";
+            TxtAiSafe.Text = $"{_rackCards.Count(r => r.Occupied > 5 && r.Occupied < 16)} Kệ";
+
+            var now = DateTime.Now;
+            card.LastServicedTime = now;
+
+            var newRecord = new CsvRecordModel
+            {
+                Timestamp = now.ToString("yyyy-MM-dd HH:mm:ss"),
+                ParsedTime = now,
+                RackId = rackId,
+                PartName = card.PartName,
+                Occupied = newOccupied,
+                TotalSlots = 20,
+                OccupancyRate = $"{occRate:F1}%",
+                LstmProb = $"{lstmProb:F1}%",
+                XgbProb = $"{xgbProb:F1}%",
+                MaxProb = $"{maxProb:F1}%",
+                Winner = winner,
+                RiskLabel = riskLabel
+            };
+
+            _recordsCache.Add(newRecord);
+            _displayRecords.Insert(0, newRecord);
+            TxtRecordCount.Text = $"{_recordsCache.Count} Bản ghi";
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    string line = $"{newRecord.Timestamp},{rackId},{card.PartName},{newOccupied},20,{occRate:F1}%,{lstmProb:F1}%,{xgbProb:F1}%,{maxProb:F1}%,{winner},{riskLabel}";
+                    lock (_csvLock)
+                    {
+                        File.AppendAllText(_csvFilePath, line + Environment.NewLine, Encoding.UTF8);
+                    }
+                }
+                catch { }
+            });
+        }
+
+        private void TabBtnAi_Click(object sender, RoutedEventArgs e)
+        {
+
         }
     }
 }
