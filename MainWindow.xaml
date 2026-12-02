@@ -32,10 +32,9 @@
                 <!-- TABS ĐIỀU HƯỚNG CẢM ỨNG HMI -->
                 <StackPanel Grid.Column="1" Height="46" Orientation="Horizontal" VerticalAlignment="Bottom">
                     <Button Background="#F1F5F9" BorderBrush="#000000" BorderThickness="2,2,2,0" Content="🗺️ 1. Bản Đồ SCADA Live" FontSize="11" FontWeight="ExtraBold" Foreground="#000000" Height="44" Margin="0,0,4,-2" Padding="14,0" Tag="scada" x:Name="TabBtnScada"/>
-                    <Button Background="#FFFFFF" BorderBrush="Transparent" BorderThickness="1.5,1.5,1.5,0" Content="🧠 2. Ma Trận AI Dự Báo" FontSize="11" FontWeight="Bold" Foreground="#475569" Height="42" Margin="0,0,4,0" Padding="14,0" Tag="ai" x:Name="TabBtnAi" Click="TabBtnAi_Click"/>
-                    <Button Background="#FFFFFF" BorderBrush="Transparent" BorderThickness="1.5,1.5,1.5,0" Content="📦 3. Quản Lý Kho (240 Khay)" FontSize="11" FontWeight="Bold" Foreground="#475569" Height="42" Margin="0,0,4,0" Padding="14,0" Tag="wms" x:Name="TabBtnWms"/>
-                    <Button Background="#FFFFFF" BorderBrush="Transparent" BorderThickness="1.5,1.5,1.5,0" Content="📈 4. Biểu Đồ Lớn &amp; Dataset" FontSize="11" FontWeight="Bold" Foreground="#475569" Height="42" Margin="0,0,4,0" Padding="14,0" Tag="security" x:Name="TabBtnSecurity"/>
-                    <Button Background="#FFFFFF" BorderBrush="Transparent" BorderThickness="1.5,1.5,1.5,0" Content="🚚 5. Nhận &amp; Trả Hàng" FontSize="11" FontWeight="Bold" Foreground="#475569" Height="42" Margin="0,0,4,0" Padding="14,0" Tag="logistics" x:Name="TabBtnLogistics"/>
+                    <Button Background="#FFFFFF" BorderBrush="Transparent" BorderThickness="1.5,1.5,1.5,0" Content="📦 2. Quản Lý Kho (240 Khay)" FontSize="11" FontWeight="Bold" Foreground="#475569" Height="42" Margin="0,0,4,0" Padding="14,0" Tag="wms" x:Name="TabBtnWms"/>
+                    <Button Background="#FFFFFF" BorderBrush="Transparent" BorderThickness="1.5,1.5,1.5,0" Content="📄 3. Lịch Sử Kho" FontSize="11" FontWeight="Bold" Foreground="#475569" Height="42" Margin="0,0,4,0" Padding="14,0" Tag="security" x:Name="TabBtnSecurity"/>
+                    <Button Background="#FFFFFF" BorderBrush="Transparent" BorderThickness="1.5,1.5,1.5,0" Content="🚚 4. Nhận &amp; Trả Hàng" FontSize="11" FontWeight="Bold" Foreground="#475569" Height="42" Margin="0,0,4,0" Padding="14,0" Tag="logistics" x:Name="TabBtnLogistics"/>
                 </StackPanel>
 
                 <!-- TRẠNG THÁI KẾT NỐI -->
@@ -77,7 +76,7 @@
                             </Grid.RowDefinitions>
                             <DockPanel Grid.Row="0">
                                 <TextBlock FontSize="11" FontWeight="ExtraBold" Foreground="#B45309" Text="📋 NHẬT KÝ VẬN HÀNH &amp; AI DISPATCH"/>
-                                <TextBlock FontSize="10" Foreground="#64748B" HorizontalAlignment="Right" Text="HÀNG ĐỢI FIFO &amp; CHỐNG ĐỐI ĐẦU 1 CHIỀU"/>
+                                <TextBlock FontSize="10" Foreground="#64748B" HorizontalAlignment="Right" Text="GIÁM SÁT ĐỘI XE &amp; CHỐNG ĐỐI ĐẦU 1 CHIỀU"/>
                             </DockPanel>
                             <ListBox Background="Transparent" BorderThickness="0" FontFamily="Consolas" FontSize="11" Foreground="#334155" Grid.Row="1" x:Name="LstLogs"/>
                         </Grid>
@@ -87,7 +86,6 @@
                 <Grid Grid.Column="1">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
-                        <RowDefinition Height="96"/>
                         <RowDefinition Height="240"/>
                     </Grid.RowDefinitions>
 
@@ -179,50 +177,8 @@
                         </Grid>
                     </Border>
 
-                    <!-- KHUNG ĐẶT HÀNG ĐỢI ĐA MỤC TIÊU CÓ PHÁT LỆNH -->
-                    <Border Background="#FFFFFF" BorderBrush="#000000" BorderThickness="2" CornerRadius="8" Grid.Row="1" Margin="0,6,0,0" Padding="8,6">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="18"/>
-                                <RowDefinition Height="32"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-                            
-                            <DockPanel Grid.Row="0">
-                                <TextBlock FontSize="10.5" FontWeight="ExtraBold" Foreground="#1E3A8A" Text="🎯 HÀNG ĐỢI NHIỀU MỤC TIÊU (FIFO QUEUE)"/>
-                                <TextBlock FontSize="9.5" FontWeight="Bold" Foreground="#D97706" HorizontalAlignment="Right" Text="0 mục tiêu đang chờ" x:Name="TxtActiveOrderCount"/>
-                            </DockPanel>
-
-                            <Grid Grid.Row="1" VerticalAlignment="Center">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-
-                                <TextBlock FontSize="10" FontWeight="Bold" Grid.Column="0" Margin="0,0,4,0" Text="Kệ:" VerticalAlignment="Center"/>
-                                <ComboBox FontSize="10" FontWeight="Bold" Grid.Column="1" Height="26" Width="75" x:Name="CboOrderRack"/>
-
-                                <StackPanel Grid.Column="2" HorizontalAlignment="Center" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock FontSize="10" FontWeight="Bold" Margin="0,0,3,0" Text="Cần:" VerticalAlignment="Center"/>
-                                    <TextBox FontSize="11" FontWeight="ExtraBold" Height="26" Text="20" TextAlignment="Center" VerticalContentAlignment="Center" Width="36" x:Name="TxtOrderQuantity"/>
-                                    <TextBlock FontSize="9.5" FontWeight="Bold" Foreground="#64748B" Margin="2,0,0,0" Text="/20" VerticalAlignment="Center"/>
-                                </StackPanel>
-
-                                <Button Background="#2563EB" Content="➕ Thêm Lệnh" FontSize="10" FontWeight="ExtraBold" Foreground="#FFFFFF" Grid.Column="3" Margin="0,0,3,0" Padding="6,3" x:Name="BtnAddOrder"/>
-                                <Button Background="#16A34A" Content="🚀 Phát Lệnh" FontSize="10" FontWeight="ExtraBold" Foreground="#FFFFFF" Grid.Column="4" Margin="0,0,3,0" Padding="6,3" x:Name="BtnExecuteOrders"/>
-                                <Button Background="#EF4444" Content="Xóa Hết" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF" Grid.Column="5" Padding="5,3" x:Name="BtnClearOrders"/>
-                            </Grid>
-
-                            <TextBlock FontSize="9.5" FontWeight="SemiBold" Foreground="#0284C7" Grid.Row="2" Text="Chế độ thường: Tự động ưu tiên nạp đầy khay (20/20) cho các kệ trống" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" x:Name="TxtQueueSummary"/>
-                        </Grid>
-                    </Border>
-
                     <!-- TELEOP BẢNG ĐIỀU KHIỂN HMI -->
-                    <Border Background="#FFFFFF" BorderBrush="#000000" BorderThickness="2" CornerRadius="8" Grid.Row="2" Margin="0,6,0,0" Padding="10,6">
+                    <Border Background="#FFFFFF" BorderBrush="#000000" BorderThickness="2" CornerRadius="8" Grid.Row="1" Margin="0,6,0,0" Padding="10,6">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="20"/>
@@ -285,68 +241,7 @@
                 </Grid>
             </Grid>
 
-            <!-- TAB 2: MA TRẬN DỰ BÁO AI -->
-            <Grid Visibility="Collapsed" x:Name="ViewAi">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="85"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-
-                <UniformGrid Columns="4" Grid.Row="0" Margin="0,0,0,10">
-                    <Border Background="#FFFFFF" BorderBrush="#000000" BorderThickness="2" CornerRadius="8" Margin="0,0,8,0" Padding="12">
-                        <StackPanel>
-                            <TextBlock FontSize="11" FontWeight="Bold" Foreground="#475569" Text="TỔNG KỆ THEO DÕI"/>
-                            <TextBlock FontSize="24" FontWeight="ExtraBold" Foreground="#000000" Margin="0,4,0,0" Text="12 Kệ"/>
-                        </StackPanel>
-                    </Border>
-                    <Border Background="#FFFFFF" BorderBrush="#DC2626" BorderThickness="2" CornerRadius="8" Margin="0,0,8,0" Padding="12">
-                        <StackPanel>
-                            <TextBlock FontSize="11" FontWeight="Bold" Foreground="#DC2626" Text="NGUY CƠ QUÁ TẢI (&gt; 80%)"/>
-                            <TextBlock FontSize="24" FontWeight="ExtraBold" Foreground="#DC2626" Margin="0,4,0,0" Text="0 Kệ" x:Name="TxtAiOverload"/>
-                        </StackPanel>
-                    </Border>
-                    <Border Background="#FFFFFF" BorderBrush="#D97706" BorderThickness="2" CornerRadius="8" Margin="0,0,8,0" Padding="12">
-                        <StackPanel>
-                            <TextBlock FontSize="11" FontWeight="Bold" Foreground="#D97706" Text="NGUY CƠ CẠN KHAY (&lt; 25%)"/>
-                            <TextBlock FontSize="24" FontWeight="ExtraBold" Foreground="#D97706" Margin="0,4,0,0" Text="0 Kệ" x:Name="TxtAiDeplete"/>
-                        </StackPanel>
-                    </Border>
-                    <Border Background="#FFFFFF" BorderBrush="#16A34A" BorderThickness="2" CornerRadius="8" Padding="12">
-                        <StackPanel>
-                            <TextBlock FontSize="11" FontWeight="Bold" Foreground="#16A34A" Text="TRẠNG THÁI AN TOÀN"/>
-                            <TextBlock FontSize="24" FontWeight="ExtraBold" Foreground="#16A34A" Margin="0,4,0,0" Text="12 Kệ" x:Name="TxtAiSafe"/>
-                        </StackPanel>
-                    </Border>
-                </UniformGrid>
-
-                <Border Background="#FFFFFF" BorderBrush="#000000" BorderThickness="2" CornerRadius="8" Grid.Row="1" Padding="12">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="30"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <DockPanel Grid.Row="0">
-                            <TextBlock FontSize="12" FontWeight="ExtraBold" Foreground="#000000" Text="📊 BẢNG MA TRẬN XÁC SUẤT DỰ BÁO TỨC THỜI (12 KỆ HÀNG)"/>
-                            <TextBlock FontSize="11" FontWeight="Bold" Foreground="#B45309" HorizontalAlignment="Right" Text="HYBRID ENSEMBLE MAX(LSTM, XGBOOST)"/>
-                        </DockPanel>
-                        <DataGrid AutoGenerateColumns="False" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" CanUserAddRows="False" Grid.Row="1" GridLinesVisibility="Horizontal" HeadersVisibility="Column" RowHeight="32" x:Name="GridAiMatrix">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Binding="{Binding Id}" FontWeight="Bold" Header="MÃ KỆ" Width="90"/>
-                                <DataGridTextColumn Binding="{Binding PartName}" FontWeight="Bold" Header="LINH KIỆN" Width="140"/>
-                                <DataGridTextColumn Binding="{Binding SlotDisplay}" Header="TỒN KHAY" Width="100"/>
-                                <DataGridTextColumn Binding="{Binding OccupancyRate}" Header="LẤP ĐẦY" Width="90"/>
-                                <DataGridTextColumn Binding="{Binding LstmProb}" Header="LSTM PROB" Width="110"/>
-                                <DataGridTextColumn Binding="{Binding XgbProb}" Header="XGBOOST PROB" Width="120"/>
-                                <DataGridTextColumn Binding="{Binding MaxProb}" FontWeight="Bold" Header="KẾT QUẢ MAX()" Width="120"/>
-                                <DataGridTextColumn Binding="{Binding Winner}" FontWeight="Bold" Header="MÔ HÌNH THẮNG" Width="130"/>
-                                <DataGridTextColumn Binding="{Binding StatusText}" FontWeight="ExtraBold" Header="CẢNH BÁO SCADA" Width="*"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </Grid>
-                </Border>
-            </Grid>
-
-            <!-- TAB 3: QUẢN LÝ KHO WMS (240 KHAY) -->
+            <!-- TAB 2: QUẢN LÝ KHO WMS (240 KHAY) -->
             <Grid Visibility="Collapsed" x:Name="ViewWms">
                 <Border Background="#FFFFFF" BorderBrush="#000000" BorderThickness="2" CornerRadius="8" Padding="12">
                     <Grid>
@@ -356,7 +251,7 @@
                         </Grid.RowDefinitions>
                         <DockPanel Grid.Row="0">
                             <TextBlock FontSize="12" FontWeight="ExtraBold" Foreground="#000000" Text="📦 MA TRẬN 240 KHAY LINH KIỆN TOÀN NHÀ KHO (12 KỆ × 20 KHAY)"/>
-                            <TextBlock FontSize="11" FontWeight="Bold" Foreground="#B45309" HorizontalAlignment="Right" Text="💡 BẤM TRỰC TIẾP Ô VUÔNG ĐỂ THÊM/BỚT KHAY NHANH"/>
+                            <TextBlock FontSize="11" FontWeight="Bold" Foreground="#B45309" HorizontalAlignment="Right" Text="💡 BẤM TRỰC TIẾP Ô VUÔNG (01–20) ĐỂ THÊM/BỚT KHAY NHANH"/>
                         </DockPanel>
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                             <ItemsControl x:Name="ItemsWmsGrid">
@@ -381,7 +276,7 @@
                                                     </ItemsControl.ItemsPanel>
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
-                                                            <Button Background="{Binding Color}" BorderBrush="#000000" BorderThickness="1" Height="20" Margin="1.5" Tag="{Binding TagId}" Width="20" Click="BtnWmsDirectClick"/>
+                                                            <Button Background="{Binding Color}" Foreground="{Binding TextColor}" Content="{Binding SlotNumber}" ToolTip="{Binding SlotTooltip}" FontSize="8.5" FontWeight="Bold" Padding="0" BorderBrush="#000000" BorderThickness="1" Height="22" Margin="1.5" Tag="{Binding TagId}" Width="24" Click="BtnWmsDirectClick"/>
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
@@ -395,11 +290,10 @@
                 </Border>
             </Grid>
 
-            <!-- TAB 4: BIỂU ĐỒ ĐƯỜNG TO (THỰC TẾ VS DỰ ĐOÁN ENSEMBLE) & DATASET -->
+            <!-- TAB 3: LỊCH SỬ VẬN HÀNH & DATASET -->
             <Grid Visibility="Collapsed" x:Name="ViewSecurity">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="54"/>
-                    <RowDefinition Height="310"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
@@ -416,7 +310,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,10,0" Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock FontSize="11" FontWeight="Bold" Margin="0,0,4,0" Text="Kệ:" VerticalAlignment="Center"/>
-                            <ComboBox FontSize="11" FontWeight="Bold" Height="28" Width="105" x:Name="CboFilterRack"/>
+                            <ComboBox FontSize="11" FontWeight="Bold" Height="28" Width="110" x:Name="CboFilterRack"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,10,0" Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock FontSize="11" FontWeight="Bold" Margin="0,0,4,0" Text="Từ Ngày:" VerticalAlignment="Center"/>
@@ -438,7 +332,7 @@
                             </ComboBox>
                         </StackPanel>
                         <Button Background="#0284C7" Content="Hôm Nay" FontSize="10.5" FontWeight="Bold" Foreground="#FFFFFF" Grid.Column="4" Padding="8,4" x:Name="BtnSetToday"/>
-                        <TextBlock FontSize="11" FontWeight="Bold" Foreground="#1E40AF" Grid.Column="5" HorizontalAlignment="Right" Margin="0,0,10,0" Text="Đang vẽ: RACK-01" VerticalAlignment="Center" x:Name="TxtSlotFilterSummary"/>
+                        <TextBlock FontSize="11" FontWeight="Bold" Foreground="#1E40AF" Grid.Column="5" HorizontalAlignment="Right" Margin="0,0,10,0" Text="Lọc: Tất cả kệ" VerticalAlignment="Center" x:Name="TxtSlotFilterSummary"/>
                         <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Background="#2563EB" Content="🔄 Nạp Lại" FontSize="11" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,0,4,0" Padding="8,4" x:Name="BtnReloadCsv"/>
                             <Button Background="#000000" Content="📁 File CSV" FontSize="11" FontWeight="Bold" Foreground="#FFFFFF" Padding="8,4" x:Name="BtnExportCsv"/>
@@ -446,32 +340,8 @@
                     </Grid>
                 </Border>
 
-                <!-- KHUNG BIỂU ĐỒ ĐƯỜNG TO TOÀN DIỆN -->
-                <Border Background="#FFFFFF" BorderBrush="#000000" BorderThickness="2" CornerRadius="8" Grid.Row="1" Margin="0,0,0,8" Padding="12">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="26"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <DockPanel Grid.Row="0">
-                            <TextBlock FontSize="12" FontWeight="ExtraBold" Foreground="#000000" Text="📈 BIỂU ĐỒ ĐƯỜNG: THỰC TẾ (LẤP ĐẦY) vs DỰ ĐOÁN ENSEMBLE MAX(LSTM, XGB)" x:Name="TxtChartTitle"/>
-                            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-                                <Rectangle Fill="#16A34A" Height="5" Margin="0,0,4,0" VerticalAlignment="Center" Width="20"/>
-                                <TextBlock FontSize="11" FontWeight="ExtraBold" Foreground="#16A34A" Margin="0,0,18,0" Text="1. Thực Tế (Tồn khay %)" VerticalAlignment="Center"/>
-                                <Rectangle Fill="#8B5CF6" Height="5" Margin="0,0,4,0" VerticalAlignment="Center" Width="20"/>
-                                <TextBlock FontSize="11" FontWeight="ExtraBold" Foreground="#8B5CF6" Text="2. Dự Đoán Ensemble (Max Prob %)" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </DockPanel>
-
-                        <!-- VÙNG VẼ CANVAS TO RÕ RÀNG -->
-                        <Border Background="#0F172A" ClipToBounds="True" CornerRadius="6" Grid.Row="1" Margin="0,6,0,0">
-                            <Canvas Height="250" x:Name="ChartCanvas" SizeChanged="ChartCanvas_SizeChanged"/>
-                        </Border>
-                    </Grid>
-                </Border>
-
                 <!-- BẢNG DỮ LIỆU DATASET -->
-                <Border Background="#FFFFFF" BorderBrush="#000000" BorderThickness="2" CornerRadius="8" Grid.Row="2" Padding="10">
+                <Border Background="#FFFFFF" BorderBrush="#000000" BorderThickness="2" CornerRadius="8" Grid.Row="1" Padding="10">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="26"/>
@@ -499,7 +369,7 @@
                 </Border>
             </Grid>
 
-            <!-- TAB 5: NHẬN VÀ TRẢ HÀNG (INBOUND & OUTBOUND LOGISTICS) -->
+            <!-- TAB 4: NHẬN VÀ TRẢ HÀNG (INBOUND & OUTBOUND LOGISTICS) -->
             <Grid Visibility="Collapsed" x:Name="ViewLogistics">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="470"/>
@@ -515,96 +385,114 @@
                     </Grid.RowDefinitions>
 
                     <!-- KHUNG 1: NHẬN HÀNG (INBOUND: ĐẦU VÀO -> KHAY CHỈ ĐỊNH) -->
-                    <Border Background="#FFFFFF" BorderBrush="#000000" BorderThickness="2" CornerRadius="8" Grid.Row="0" Margin="0,0,0,10" Padding="14,12">
+                    <Border Background="#FFFFFF" BorderBrush="#000000" BorderThickness="2" CornerRadius="8" Grid.Row="0" Margin="0,0,0,8" Padding="14,10">
                         <StackPanel>
-                            <DockPanel Margin="0,0,0,10">
+                            <DockPanel Margin="0,0,0,8">
                                 <TextBlock FontSize="12.5" FontWeight="ExtraBold" Foreground="#15803D" Text="📥 1. LỆNH NHẬN HÀNG (ĐẦU VÀO ➔ KHAY CHỈ ĐỊNH)"/>
                                 <Border Background="#DCFCE7" BorderBrush="#16A34A" BorderThickness="1" CornerRadius="12" Padding="6,2">
                                     <TextBlock FontSize="9.5" FontWeight="Bold" Foreground="#16A34A" Text="INBOUND"/>
                                 </Border>
                             </DockPanel>
 
-                            <TextBlock FontSize="10.5" Foreground="#64748B" Margin="0,0,0,8" Text="Hàng đã có tại trạm Đầu Vào (Depot In). AGV sẽ tự đến lấy và đưa vào đúng khay/kệ yêu cầu." TextWrapping="Wrap"/>
+                            <TextBlock FontSize="10.5" Foreground="#64748B" Margin="0,0,0,8" Text="Hàng đã có tại Đầu Vào (Depot In). Chọn kệ và đúng khay trống muốn gửi vào." TextWrapping="Wrap"/>
 
-                            <Grid Margin="0,0,0,8">
+                            <Grid Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="135"/>
+                                    <ColumnDefinition Width="140"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock FontSize="10.5" FontWeight="Bold" Text="Kệ Đích Nhận Hàng:" VerticalAlignment="Center"/>
-                                <ComboBox FontSize="11" FontWeight="Bold" Grid.Column="1" Height="28" x:Name="CboInboundRack"/>
+                                <ComboBox FontSize="11" FontWeight="Bold" Grid.Column="1" Height="27" x:Name="CboInboundRack"/>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock FontSize="10.5" FontWeight="Bold" Foreground="#15803D" Text="Khay Muốn Gửi Vào:" VerticalAlignment="Center"/>
+                                <ComboBox FontSize="11" FontWeight="Bold" Grid.Column="1" Height="27" x:Name="CboInboundSlot"/>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock FontSize="10.5" FontWeight="Bold" Text="Tên Linh Kiện:" VerticalAlignment="Center"/>
+                                <TextBox FontSize="11" FontWeight="Bold" Grid.Column="1" Height="27" VerticalContentAlignment="Center" Padding="4,0" x:Name="TxtInboundPartName"/>
                             </Grid>
 
                             <Grid Margin="0,0,0,8">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="135"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock FontSize="10.5" FontWeight="Bold" Text="Tên Linh Kiện:" VerticalAlignment="Center"/>
-                                <TextBox FontSize="11" FontWeight="Bold" Grid.Column="1" Height="28" VerticalContentAlignment="Center" Padding="4,0" x:Name="TxtInboundPartName"/>
-                            </Grid>
-
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="135"/>
+                                    <ColumnDefinition Width="140"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock FontSize="10.5" FontWeight="Bold" Text="Xe AGV Thực Hiện:" VerticalAlignment="Center"/>
-                                <ComboBox FontSize="10.5" FontWeight="Bold" Grid.Column="1" Height="28" x:Name="CboInboundAgv"/>
+                                <ComboBox FontSize="10.5" FontWeight="Bold" Grid.Column="1" Height="27" x:Name="CboInboundAgv"/>
                             </Grid>
 
-                            <Button Background="#16A34A" BorderBrush="#15803D" BorderThickness="2" Content="🚀 PHÁT LỆNH NHẬN HÀNG &amp; VẼ TUYẾN ĐƯỜNG" FontSize="11" FontWeight="ExtraBold" Foreground="#FFFFFF" Height="38" x:Name="BtnExecuteInbound"/>
+                            <Button Background="#16A34A" BorderBrush="#15803D" BorderThickness="2" Content="🚀 PHÁT LỆNH NHẬN HÀNG &amp; VẼ TUYẾN ĐƯỜNG" FontSize="11" FontWeight="ExtraBold" Foreground="#FFFFFF" Height="36" x:Name="BtnExecuteInbound"/>
                         </StackPanel>
                     </Border>
 
                     <!-- KHUNG 2: TRẢ HÀNG (OUTBOUND: KHAY CHỈ ĐỊNH -> ĐẦU RA) -->
-                    <Border Background="#FFFFFF" BorderBrush="#000000" BorderThickness="2" CornerRadius="8" Grid.Row="1" Margin="0,0,0,10" Padding="14,12">
+                    <Border Background="#FFFFFF" BorderBrush="#000000" BorderThickness="2" CornerRadius="8" Grid.Row="1" Margin="0,0,0,8" Padding="14,10">
                         <StackPanel>
-                            <DockPanel Margin="0,0,0,10">
+                            <DockPanel Margin="0,0,0,8">
                                 <TextBlock FontSize="12.5" FontWeight="ExtraBold" Foreground="#2563EB" Text="📤 2. LỆNH TRẢ HÀNG (KHAY CHỈ ĐỊNH ➔ ĐẦU RA)"/>
                                 <Border Background="#DBEAFE" BorderBrush="#2563EB" BorderThickness="1" CornerRadius="12" Padding="6,2">
                                     <TextBlock FontSize="9.5" FontWeight="Bold" Foreground="#1E40AF" Text="OUTBOUND"/>
                                 </Border>
                             </DockPanel>
 
-                            <TextBlock FontSize="10.5" Foreground="#64748B" Margin="0,0,0,8" Text="Cần lấy hàng từ kho. AGV sẽ đến khay chỉ định để rút khay và đưa ra trạm Đầu Ra (Depot Out)." TextWrapping="Wrap"/>
+                            <TextBlock FontSize="10.5" Foreground="#64748B" Margin="0,0,0,8" Text="Chọn kệ và đúng khay đang có hàng để AGV rút ra và trả về trạm Đầu Ra (Depot Out)." TextWrapping="Wrap"/>
 
-                            <Grid Margin="0,0,0,8">
+                            <Grid Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="135"/>
+                                    <ColumnDefinition Width="140"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock FontSize="10.5" FontWeight="Bold" Text="Kệ Nguồn Lấy Hàng:" VerticalAlignment="Center"/>
-                                <ComboBox FontSize="11" FontWeight="Bold" Grid.Column="1" Height="28" x:Name="CboOutboundRack"/>
+                                <ComboBox FontSize="11" FontWeight="Bold" Grid.Column="1" Height="27" x:Name="CboOutboundRack"/>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock FontSize="10.5" FontWeight="Bold" Foreground="#1D4ED8" Text="Khay Muốn Lấy Hàng:" VerticalAlignment="Center"/>
+                                <ComboBox FontSize="11" FontWeight="Bold" Grid.Column="1" Height="27" x:Name="CboOutboundSlot"/>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock FontSize="10.5" FontWeight="Bold" Text="Tình Trạng Kệ:" VerticalAlignment="Center"/>
+                                <TextBlock FontSize="10.5" FontWeight="Bold" Foreground="#0284C7" Grid.Column="1" VerticalAlignment="Center" Text="---" x:Name="TxtOutboundRackInfo"/>
                             </Grid>
 
                             <Grid Margin="0,0,0,8">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="135"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock FontSize="10.5" FontWeight="Bold" Text="Tình Trạng Kệ:" VerticalAlignment="Center"/>
-                                <TextBlock FontSize="11" FontWeight="Bold" Foreground="#0284C7" Grid.Column="1" VerticalAlignment="Center" Text="---" x:Name="TxtOutboundRackInfo"/>
-                            </Grid>
-
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="135"/>
+                                    <ColumnDefinition Width="140"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock FontSize="10.5" FontWeight="Bold" Text="Xe AGV Thực Hiện:" VerticalAlignment="Center"/>
-                                <ComboBox FontSize="10.5" FontWeight="Bold" Grid.Column="1" Height="28" x:Name="CboOutboundAgv"/>
+                                <ComboBox FontSize="10.5" FontWeight="Bold" Grid.Column="1" Height="27" x:Name="CboOutboundAgv"/>
                             </Grid>
 
-                            <Button Background="#2563EB" BorderBrush="#1D4ED8" BorderThickness="2" Content="🚀 PHÁT LỆNH TRẢ HÀNG &amp; VẼ TUYẾN ĐƯỜNG" FontSize="11" FontWeight="ExtraBold" Foreground="#FFFFFF" Height="38" x:Name="BtnExecuteOutbound"/>
+                            <Button Background="#2563EB" BorderBrush="#1D4ED8" BorderThickness="2" Content="🚀 PHÁT LỆNH TRẢ HÀNG &amp; VẼ TUYẾN ĐƯỜNG" FontSize="11" FontWeight="ExtraBold" Foreground="#FFFFFF" Height="36" x:Name="BtnExecuteOutbound"/>
                         </StackPanel>
                     </Border>
 
                     <!-- PHÍM NHANH VỀ BẢN ĐỒ -->
-                    <Border Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1.5" CornerRadius="8" Grid.Row="2" Padding="12">
+                    <Border Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1.5" CornerRadius="8" Grid.Row="2" Padding="10">
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock FontSize="11" FontWeight="Bold" Foreground="#334155" HorizontalAlignment="Center" Text="Toàn bộ tuyến đường đã được nạp và vẽ trên bản đồ. Bấm nút dưới để theo dõi trực tiếp:"/>
-                            <Button Background="#0F172A" BorderBrush="#000000" BorderThickness="2" Content="🗺️ XEM TUYẾN ĐƯỜNG TRỰC TIẾP TRÊN SCADA LIVE" FontSize="11" FontWeight="ExtraBold" Foreground="#FFFFFF" Height="38" Margin="0,8,0,0" x:Name="BtnJumpToScada"/>
+                            <TextBlock FontSize="10.5" FontWeight="Bold" Foreground="#334155" HorizontalAlignment="Center" Text="Toàn bộ tuyến đường đã được nạp và vẽ trên bản đồ. Bấm nút dưới để theo dõi:"/>
+                            <Button Background="#0F172A" BorderBrush="#000000" BorderThickness="2" Content="🗺️ XEM TUYẾN ĐƯỜNG TRỰC TIẾP TRÊN SCADA LIVE" FontSize="11" FontWeight="ExtraBold" Foreground="#FFFFFF" Height="36" Margin="0,6,0,0" x:Name="BtnJumpToScada"/>
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -630,13 +518,14 @@
 
                             <DataGrid AutoGenerateColumns="False" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CanUserAddRows="False" Grid.Row="1" GridLinesVisibility="Horizontal" HeadersVisibility="Column" Margin="0,4,0,0" RowHeight="28" x:Name="GridLogisticsOrders">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Binding="{Binding OrderId}" FontWeight="Bold" Header="MÃ ĐƠN" Width="95"/>
-                                    <DataGridTextColumn Binding="{Binding TypeText}" FontWeight="ExtraBold" Header="LOẠI LỆNH" Width="100"/>
-                                    <DataGridTextColumn Binding="{Binding RackId}" FontWeight="Bold" Header="KỆ" Width="80"/>
-                                    <DataGridTextColumn Binding="{Binding PartName}" Header="LINH KIỆN" Width="130"/>
-                                    <DataGridTextColumn Binding="{Binding AgvId}" FontWeight="ExtraBold" Header="XE AGV" Width="85"/>
+                                    <DataGridTextColumn Binding="{Binding OrderId}" FontWeight="Bold" Header="MÃ ĐƠN" Width="85"/>
+                                    <DataGridTextColumn Binding="{Binding TypeText}" FontWeight="ExtraBold" Header="LOẠI LỆNH" Width="95"/>
+                                    <DataGridTextColumn Binding="{Binding RackId}" FontWeight="Bold" Header="KỆ" Width="74"/>
+                                    <DataGridTextColumn Binding="{Binding SlotText}" FontWeight="ExtraBold" Header="KHAY" Width="76"/>
+                                    <DataGridTextColumn Binding="{Binding PartName}" Header="LINH KIỆN" Width="120"/>
+                                    <DataGridTextColumn Binding="{Binding AgvId}" FontWeight="ExtraBold" Header="XE AGV" Width="75"/>
                                     <DataGridTextColumn Binding="{Binding StatusText}" FontWeight="Bold" Header="TRẠNG THÁI TIẾN TRÌNH" Width="*"/>
-                                    <DataGridTextColumn Binding="{Binding TimeCreated}" Header="THỜI ĐIỂM" Width="90"/>
+                                    <DataGridTextColumn Binding="{Binding TimeCreated}" Header="THỜI ĐIỂM" Width="80"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
